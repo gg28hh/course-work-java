@@ -9,6 +9,9 @@ import com.example.cw.cart.services.ClearCartService;
 import com.example.cw.cart.services.GetCartService;
 import com.example.cw.cart.services.RemoveCartItemService;
 import com.example.cw.cart.services.UpdateCartItemService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,14 +41,14 @@ public class CartController {
 
     @GetMapping("/{userId}")
     public ResponseEntity<CartDTO> getCart(
-            @PathVariable Integer userId) {
+            @PathVariable @Positive Integer userId) {
 
         return getCartService.execute(userId);
     }
 
     @PostMapping("/items")
     public ResponseEntity<CartDTO> addItem(
-            @RequestBody CartItemRequest request) {
+            @Valid @RequestBody CartItemRequest request) {
 
         AddCartItemCommand command = new AddCartItemCommand(
                 request.userId(),
@@ -58,7 +61,7 @@ public class CartController {
 
     @PutMapping("/items")
     public ResponseEntity<CartDTO> updateItem(
-            @RequestBody CartItemRequest request) {
+            @Valid @RequestBody CartItemRequest request) {
 
         UpdateCartItemCommand command = new UpdateCartItemCommand(
                 request.userId(),
@@ -71,8 +74,8 @@ public class CartController {
 
     @DeleteMapping("/items")
     public ResponseEntity<CartDTO> removeItem(
-            @RequestParam Integer userId,
-            @RequestParam Integer productId) {
+            @RequestParam @Positive Integer userId,
+            @RequestParam @Positive Integer productId) {
 
         RemoveCartItemCommand command = new RemoveCartItemCommand(
                 userId,
@@ -84,14 +87,20 @@ public class CartController {
 
     @DeleteMapping("/{userId}/items")
     public ResponseEntity<CartDTO> clearCart(
-            @PathVariable Integer userId) {
+            @PathVariable @Positive Integer userId) {
 
         return clearCartService.execute(userId);
     }
 
     public record CartItemRequest(
+            @NotNull(message = "User ID is required!")
+            @Positive(message = "User ID must be positive!")
             Integer userId,
+            @NotNull(message = "Product ID is required!")
+            @Positive(message = "Product ID must be positive!")
             Integer productId,
+            @NotNull(message = "Quantity is required!")
+            @Positive(message = "Quantity must be positive!")
             Integer quantity
     ) {
     }

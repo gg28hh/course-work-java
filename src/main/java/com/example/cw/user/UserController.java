@@ -5,6 +5,7 @@ import com.example.cw.user.model.UpdateUserRequest;
 import com.example.cw.user.model.UserResponse;
 import com.example.cw.user.services.UserService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,7 +35,7 @@ public class UserController {
 
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUserById(
-            @PathVariable Integer id
+            @PathVariable @Positive Integer id
     ) {
         return ResponseEntity.ok(userService.getUserById(id));
     }
@@ -50,7 +51,7 @@ public class UserController {
 
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(
-            @PathVariable Integer id,
+            @PathVariable @Positive Integer id,
             @Valid @RequestBody UpdateUserRequest request
     ) {
         return ResponseEntity.ok(userService.updateUser(id, request));

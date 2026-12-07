@@ -9,6 +9,9 @@ import com.example.cw.order.services.GetOrderService;
 import com.example.cw.order.services.GetOrdersService;
 import com.example.cw.order.services.UpdateOrderStatusService;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,7 +40,7 @@ public class OrderController {
 
     @PostMapping("/checkout")
     public ResponseEntity<OrderDTO> checkout(
-            @RequestBody CheckoutRequest request) {
+            @Valid @RequestBody CheckoutRequest request) {
 
         CheckoutOrderCommand command = new CheckoutOrderCommand(
                 request.userId()
@@ -48,22 +51,22 @@ public class OrderController {
 
     @GetMapping
     public ResponseEntity<List<OrderDTO>> getOrders(
-            @RequestParam Integer userId) {
+            @RequestParam @Positive Integer userId) {
 
         return getOrdersService.execute(userId);
     }
 
     @GetMapping("/{orderId}")
     public ResponseEntity<OrderDTO> getOrder(
-            @PathVariable Integer orderId) {
+            @PathVariable @Positive Integer orderId) {
 
         return getOrderService.execute(orderId);
     }
 
     @PatchMapping("/{orderId}/status")
     public ResponseEntity<OrderDTO> updateStatus(
-            @PathVariable Integer orderId,
-            @RequestBody UpdateOrderStatusRequest request) {
+            @PathVariable @Positive Integer orderId,
+            @Valid @RequestBody UpdateOrderStatusRequest request) {
 
         UpdateOrderStatusCommand command =
                 new UpdateOrderStatusCommand(
@@ -75,11 +78,14 @@ public class OrderController {
     }
 
     public record CheckoutRequest(
+            @NotNull(message = "User ID is required!")
+            @Positive(message = "User ID must be positive!")
             Integer userId
     ) {
     }
 
     public record UpdateOrderStatusRequest(
+            @NotNull(message = "Order status is required!")
             OrderStatus status
     ) {
     }

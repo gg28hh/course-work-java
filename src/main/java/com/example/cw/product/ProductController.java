@@ -5,6 +5,9 @@ import com.example.cw.product.services.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 
 @RestController
 public class ProductController {
@@ -38,7 +41,7 @@ public class ProductController {
 
     @PutMapping("/product/{id}")
     public ResponseEntity<ProductDTO> updateProduct(
-            @PathVariable Integer id,
+            @PathVariable @Positive Integer id,
             @Valid @RequestBody Product product) {
 
         return updateProductService.execute(
@@ -49,12 +52,12 @@ public class ProductController {
     @GetMapping("/products")
     public ResponseEntity<ProductPageDTO> getProducts(
             @RequestParam(required = false) String name,
-            @RequestParam(required = false) Integer categoryId,
-            @RequestParam(required = false) Double minPrice,
-            @RequestParam(required = false) Double maxPrice,
+            @RequestParam(required = false) @Positive Integer categoryId,
+            @RequestParam(required = false) @PositiveOrZero Double minPrice,
+            @RequestParam(required = false) @PositiveOrZero Double maxPrice,
             @RequestParam(required = false) Boolean inStock,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "0") @PositiveOrZero int page,
+            @RequestParam(defaultValue = "10") @Positive @Max(100) int size,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "asc") String direction) {
 
@@ -75,14 +78,14 @@ public class ProductController {
 
     @GetMapping("/product/{id}")
     public ResponseEntity<ProductDTO> getProductById(
-            @PathVariable Integer id) {
+            @PathVariable @Positive Integer id) {
 
         return getProductService.execute(id);
     }
 
     @DeleteMapping("/product/{id}")
     public ResponseEntity<Void> deleteProduct(
-            @PathVariable Integer id) {
+            @PathVariable @Positive Integer id) {
 
         return deleteProductService.execute(id);
     }

@@ -2,6 +2,7 @@ package com.example.cw.category.model;
 
 import com.example.cw.product.model.Product;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -20,6 +21,7 @@ public class Category {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @NotBlank(message = "Name is required!")
     @Column(nullable = false, unique = true)
     private String name;
 

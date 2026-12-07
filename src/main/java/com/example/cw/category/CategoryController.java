@@ -5,6 +5,9 @@ import com.example.cw.category.services.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import java.util.List;
 
@@ -38,7 +41,7 @@ public class CategoryController {
 
     @PutMapping("/category/{id}")
     public ResponseEntity<CategoryDTO> updateCategory(
-            @PathVariable Integer id,
+            @PathVariable @Positive Integer id,
             @Valid @RequestBody Category category) {
 
         return updateCategoryService.execute(
@@ -49,8 +52,8 @@ public class CategoryController {
     @GetMapping("/categories")
     public ResponseEntity<CategoryPageDTO> getCategories(
             @RequestParam(required = false) String name,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "0") @PositiveOrZero int page,
+            @RequestParam(defaultValue = "10") @Positive @Max(100) int size,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "asc") String direction) {
 
@@ -67,14 +70,14 @@ public class CategoryController {
 
     @GetMapping("/category/{id}")
     public ResponseEntity<CategoryDTO> getCategoryById(
-            @PathVariable Integer id) {
+            @PathVariable @Positive Integer id) {
 
         return getCategoryService.execute(id);
     }
 
     @DeleteMapping("/category/{id}")
     public ResponseEntity<Void> deleteCategory(
-            @PathVariable Integer id) {
+            @PathVariable @Positive Integer id) {
 
         return deleteCategoryService.execute(id);
     }
