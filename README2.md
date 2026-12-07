@@ -454,6 +454,79 @@ continue doing so. Clients may use `status`, `error`, `path`, and
 `fieldErrors` for structured handling. Do not rely on internal exception
 messages for unexpected server errors.
 
+## Swagger UI and OpenAPI
+
+The backend uses `org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0`.
+This Spring Boot 4-compatible springdoc 3.x starter generates documentation
+from the existing controllers, request validation, DTOs, and OpenAPI
+annotations. The API metadata identifies the service as **E-Commerce REST
+API**, version **1.0.0**. No authentication is implemented or configured.
+
+Start the backend from the repository root with the application database
+configured as described above:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+```bash
+./mvnw spring-boot:run
+```
+
+The documentation is available at:
+
+- Swagger UI: <http://localhost:8080/swagger-ui/index.html>
+- OpenAPI JSON: <http://localhost:8080/v3/api-docs>
+- OpenAPI YAML: <http://localhost:8080/v3/api-docs.yaml>
+
+In Swagger UI, expand an operation, select **Try it out**, enter the required
+path/query values or JSON body, and select **Execute**. Use IDs returned by
+earlier requests: create a User and Product before creating a cart item or
+checking out. The API accepts numeric IDs and does not require an
+authorization token.
+
+### Example Swagger UI workflow
+
+1. In **Users**, execute `POST /users` with:
+
+   ```json
+   {
+     "firstName": "Ada",
+     "lastName": "Lovelace",
+     "email": "ada@example.com"
+   }
+   ```
+
+   Record the returned user `id`.
+2. In **Categories**, optionally execute `POST /category` with a category
+   name and description. Record its ID if you want to assign it to a product.
+3. In **Products**, execute `POST /product` with valid product fields and
+   `stockQuantity` greater than zero for checkout. Use an optional existing
+   category reference such as `"categories": [{"id": 1}]`. Record the product
+   ID.
+4. Execute `GET /products` to browse or filter products. Pagination is
+   zero-based, with page sizes from 1 to 100.
+5. In **Cart**, execute `POST /api/cart/items` with the returned numeric IDs:
+
+   ```json
+   {
+     "userId": 1,
+     "productId": 1,
+     "quantity": 2
+   }
+   ```
+
+   Use `GET /api/cart/{userId}` to inspect the cart or
+   `PUT /api/cart/items` to change the quantity.
+6. In **Orders**, execute `POST /api/orders/checkout` with
+   `{"userId": 1}`, then use `GET /api/orders?userId=1` to retrieve that
+   user's orders. Order status values are `PENDING`, `CONFIRMED`, `SHIPPED`,
+   `DELIVERED`, and `CANCELLED`.
+
+The OpenAPI document describes validation and the standard `ErrorResponse`
+shape. For unexpected failures, the response message is sanitized; internal
+exception details are not part of the public API.
+
 ## Troubleshooting
 
 - **`java` is not recognized / command not found:** install JDK 17, set `JAVA_HOME` to its installation directory, and add `%JAVA_HOME%\bin` (Windows) or `$JAVA_HOME/bin` (macOS) to `PATH`. Open a new terminal and check `java -version`.
