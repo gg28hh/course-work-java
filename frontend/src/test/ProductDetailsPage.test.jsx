@@ -2,15 +2,16 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/apiClient';
-import { addCartItem } from '../api/cartApi';
+import { addCartItem, getCart } from '../api/cartApi';
 import { getProduct } from '../api/productApi';
 import { getUser, getUsers } from '../api/userApi';
-import { UserProvider } from '../context/UserProvider';
+import TestProviders from './TestProviders';
 import useUser from '../hooks/useUser';
 import ProductDetailsPage from '../pages/ProductDetailsPage';
 
 vi.mock('../api/cartApi', () => ({
   addCartItem: vi.fn(),
+  getCart: vi.fn(),
 }));
 
 vi.mock('../api/productApi', () => ({
@@ -54,12 +55,12 @@ function renderDetails(id = '5', savedUserId = null, withUserSwitch = false) {
 
   return render(
     <MemoryRouter initialEntries={[`/products/${id}`]}>
-      <UserProvider>
+      <TestProviders>
         {withUserSwitch ? <UserSwitch /> : <CurrentUser />}
         <Routes>
           <Route path="/products/:id" element={<ProductDetailsPage />} />
         </Routes>
-      </UserProvider>
+      </TestProviders>
     </MemoryRouter>,
   );
 }
@@ -67,8 +68,9 @@ function renderDetails(id = '5', savedUserId = null, withUserSwitch = false) {
 describe('product details and add to cart', () => {
   beforeEach(() => {
     getProduct.mockResolvedValue(product);
-    addCartItem.mockResolvedValue({ id: 4, items: [] });
-    getUser.mockResolvedValue({ id: 7 });
+    addCartItem.mockResolvedValue({ id: 4, items: [], totalPrice: 0 });
+    getCart.mockResolvedValue({ id: 4, userId: 7, items: [], totalPrice: 0 });
+    getUser.mockImplementation(async (id) => ({ id }));
     getUsers.mockResolvedValue([{ id: 7 }, { id: 8 }]);
   });
 
@@ -185,6 +187,7 @@ describe('product details and add to cart', () => {
     const addButton = screen.getByRole('button', { name: 'Add Desk lamp to cart' });
     fireEvent.click(addButton);
 
+    await waitFor(() => expect(addCartItem).toHaveBeenCalledTimes(1));
     expect(addCartItem).toHaveBeenCalledWith(
       { userId: 7, productId: 5, quantity: 2 },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
@@ -193,7 +196,14 @@ describe('product details and add to cart', () => {
     expect(addButton).toHaveTextContent('Adding');
     expect(screen.queryByText('Added to your cart.')).not.toBeInTheDocument();
 
-    await act(async () => resolveCart({ id: 4, items: [{ productId: 5, quantity: 2 }] }));
+    await act(async () =>
+      resolveCart({
+        id: 4,
+        userId: 7,
+        items: [{ productId: 5, quantity: 2 }],
+        totalPrice: 84,
+      }),
+    );
     expect(await screen.findByText('Added to your cart.')).toBeInTheDocument();
   });
 
@@ -222,7 +232,7 @@ describe('product details and add to cart', () => {
     await screen.findByRole('heading', { name: 'Desk lamp' });
     await waitFor(() => expect(screen.getByTestId('current-user')).toHaveTextContent('7'));
     fireEvent.click(screen.getByRole('button', { name: 'Add Desk lamp to cart' }));
-    expect(addCartItem).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(addCartItem).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch demonstration user' }));
     await waitFor(() => expect(screen.getByTestId('current-user')).toHaveTextContent('8'));

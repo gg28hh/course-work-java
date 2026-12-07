@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../api/apiClient';
-import { addCartItem } from '../../api/cartApi';
+import useCart from '../../hooks/useCart';
 import useUser from '../../hooks/useUser';
 
 export default function AddToCartButton({
@@ -12,6 +12,7 @@ export default function AddToCartButton({
   className = '',
 }) {
   const { selectedUserId, selectionVersion } = useUser();
+  const { addProduct, mutationPending } = useCart();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const controllerRef = useRef(null);
@@ -48,10 +49,7 @@ export default function AddToCartButton({
     setPending(true);
 
     try {
-      await addCartItem(
-        { userId: selectedUserId, productId, quantity },
-        { signal: controller.signal },
-      );
+      await addProduct(productId, quantity, { signal: controller.signal });
       if (
         activeRequestId === requestId.current &&
         currentSelection.current.selectionVersion === activeSelectionVersion
@@ -89,7 +87,7 @@ export default function AddToCartButton({
       <button
         aria-label={`Add ${productName || 'product'} to cart`}
         className={`button button--secondary ${className}`.trim()}
-        disabled={disabled || pending}
+        disabled={disabled || pending || mutationPending}
         onClick={handleAdd}
         type="button"
       >

@@ -5,8 +5,8 @@ import { getCategories } from '../api/categoryApi';
 import { ApiError } from '../api/apiClient';
 import { getProducts } from '../api/productApi';
 import { getUser, getUsers } from '../api/userApi';
-import { addCartItem } from '../api/cartApi';
-import { UserProvider } from '../context/UserProvider';
+import { addCartItem, getCart } from '../api/cartApi';
+import TestProviders from './TestProviders';
 import useUser from '../hooks/useUser';
 import ProductsPage from '../pages/ProductsPage';
 
@@ -20,6 +20,7 @@ vi.mock('../api/categoryApi', () => ({
 
 vi.mock('../api/cartApi', () => ({
   addCartItem: vi.fn(),
+  getCart: vi.fn(),
 }));
 
 vi.mock('../api/userApi', () => ({
@@ -66,7 +67,7 @@ function renderCatalogue(path = '/products', savedUserId = null) {
 
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <UserProvider>
+      <TestProviders>
         <Routes>
           <Route
             path="*"
@@ -79,7 +80,7 @@ function renderCatalogue(path = '/products', savedUserId = null) {
             }
           />
         </Routes>
-      </UserProvider>
+      </TestProviders>
     </MemoryRouter>,
   );
 }
@@ -96,7 +97,13 @@ describe('product catalogue', () => {
     });
     getUsers.mockResolvedValue([]);
     getUser.mockResolvedValue({ id: 7 });
-    addCartItem.mockResolvedValue({ id: 4, items: [] });
+    addCartItem.mockResolvedValue({
+      id: 4,
+      userId: 7,
+      items: [],
+      totalPrice: 0,
+    });
+    getCart.mockResolvedValue({ id: 4, userId: 7, items: [], totalPrice: 0 });
   });
 
   it('loads the initial server-side catalogue and shows actual product data', async () => {
@@ -281,7 +288,7 @@ describe('product catalogue', () => {
         initialEntries={['/products?page=1', '/products?page=2']}
         initialIndex={1}
       >
-        <UserProvider>
+        <TestProviders>
           <Routes>
             <Route
               path="*"
@@ -294,7 +301,7 @@ describe('product catalogue', () => {
               }
             />
           </Routes>
-        </UserProvider>
+        </TestProviders>
       </MemoryRouter>,
     );
     await screen.findByText('Coursework Mug');

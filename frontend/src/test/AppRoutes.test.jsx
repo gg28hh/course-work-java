@@ -5,7 +5,7 @@ import { getCategories } from '../api/categoryApi';
 import { getProducts } from '../api/productApi';
 import { getUser, getUsers } from '../api/userApi';
 import AppRoutes from '../AppRoutes';
-import { UserProvider } from '../context/UserProvider';
+import TestProviders from './TestProviders';
 
 vi.mock('../api/productApi', () => ({
   getProducts: vi.fn(),
@@ -24,9 +24,9 @@ function renderRoutes(path = '/') {
   window.localStorage.clear();
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <UserProvider>
+    <TestProviders>
         <AppRoutes />
-      </UserProvider>
+    </TestProviders>
     </MemoryRouter>,
   );
 }

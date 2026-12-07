@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/apiClient';
 import { getUser, getUsers } from '../api/userApi';
@@ -20,6 +20,9 @@ function UserProbe() {
       </output>
       <button onClick={() => selectUser(7)} type="button">
         Select user 7
+      </button>
+      <button onClick={() => selectUser(8)} type="button">
+        Select user 8
       </button>
     </div>
   );
@@ -74,5 +77,30 @@ describe('UserProvider', () => {
 
     expect(await screen.findByTestId('selection')).toHaveTextContent('7:1');
     expect(window.localStorage.getItem('common-goods-demo-user-id')).toBe('7');
+  });
+
+  it('does not let an older user verification overwrite a newer selection', async () => {
+    let resolveSeven;
+    let resolveEight;
+    getUser.mockImplementation((id) => new Promise((resolve) => {
+      if (id === 7) resolveSeven = resolve;
+      else resolveEight = resolve;
+    }));
+    render(
+      <UserProvider>
+        <UserProbe />
+      </UserProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select user 7' }));
+    await waitFor(() => expect(resolveSeven).toBeTypeOf('function'));
+    fireEvent.click(screen.getByRole('button', { name: 'Select user 8' }));
+    await waitFor(() => expect(resolveEight).toBeTypeOf('function'));
+
+    await act(async () => resolveEight({ id: 8 }));
+    await act(async () => resolveSeven({ id: 7 }));
+
+    expect(screen.getByTestId('selection')).toHaveTextContent('8:2');
+    expect(window.localStorage.getItem('common-goods-demo-user-id')).toBe('8');
   });
 });

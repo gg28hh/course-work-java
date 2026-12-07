@@ -619,12 +619,12 @@ frontend/
 ├── src/
 │   ├── api/             # Native Fetch client and endpoint modules
 │   ├── assets/          # Local storefront illustration
-│   ├── components/      # Shared controls, layout and product presentation
-│   ├── context/         # Demonstration user context and provider
-│   ├── hooks/           # User, product, and category data hooks
-│   ├── pages/           # Homepage, catalogue, category, and detail routes
+│   ├── components/      # Shared layout, product, cart, and order UI
+│   ├── context/         # User and cart state providers
+│   ├── hooks/           # User, cart, product, and category hooks
+│   ├── pages/           # Storefront, profile, cart, checkout, and order routes
 │   ├── styles/          # Design tokens and responsive CSS
-│   └── test/            # Vitest and React Testing Library
+│   └── test/            # Unit and routed workflow tests
 ├── .env.example
 ├── eslint.config.js
 ├── package.json
@@ -657,20 +657,40 @@ all category pages rather than presenting an incomplete first-page list.
 
 Product tiles and detail pages can add an item through
 `POST /api/cart/items`, using the currently selected demonstration user's ID.
-Select a real user in the header or profile before adding. The backend remains
-authoritative for prices, stock, and cart contents; the frontend confirms the
-action only after a successful response and does not maintain a separate local
-cart. This user picker is a coursework convenience, not authentication.
-Out-of-stock products cannot be added, and detail-page quantities must be
-positive whole numbers within the currently reported stock.
+Select or create a real user in the profile page before adding. The shared cart
+context loads that user's cart from `GET /api/cart/{userId}` and uses backend
+responses as the source of truth; cart contents are not stored in localStorage.
+The cart page supports quantity replacement through `PUT /api/cart/items`,
+removing a product through `DELETE /api/cart/items`, and clearing the bag
+through `DELETE /api/cart/{userId}/items` after confirmation. Out-of-stock
+products cannot be added, and detail-page quantities must be positive whole
+numbers within the currently reported stock.
+
+Checkout is an explicit action on `/checkout`. It refreshes the selected
+user's cart and submits `POST /api/orders/checkout` once. The returned order
+ID is used to open its detail page; the frontend does not send a second cart
+clear request. Order history uses `GET /api/orders?userId={userId}`, and an
+individual order is read from `GET /api/orders/{orderId}`. Cancellation is
+offered only for `PENDING` and `CONFIRMED` orders and uses
+`PATCH /api/orders/{orderId}/status` with `{"status":"CANCELLED"}`. The backend
+owns checkout stock checks, order snapshots, inventory restoration, and order
+status rules.
+
+The profile page can create a user with `POST /users`, update the selected
+profile with `PUT /users/{id}`, select an existing user, or clear the current
+selection. Only the selected numeric user ID is kept in localStorage; it is
+verified with `GET /users/{id}` when the app is reopened. This user picker is
+a coursework convenience, not authentication or authorization.
 
 Product DTOs do not include image URLs or category relationships, so actual
 products use the existing labelled local image placeholder. The backend does
 not return a currency code; prices retain the existing locale-formatted
 numeric presentation without assuming a currency or converting values.
-Checkout, full cart management, and order history remain out of scope for this
-task. The two original design reference images were not available in the
-workspace, so the styling follows the written visual direction.
+The storefront does not process payment, collect shipping details, add taxes or
+shipping charges, or simulate inventory. Prices retain the backend's numeric
+format because the API does not provide a currency code. The two original
+design reference images were not available in the workspace, so the styling
+follows the written visual direction.
 
 Run the frontend checks from `frontend/`:
 

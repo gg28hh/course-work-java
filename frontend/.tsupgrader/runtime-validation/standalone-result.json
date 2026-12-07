@@ -1,13 +1,13 @@
 {
   "planHash": "79428baa28fb30c406630c5ee4e873b7d5a39253c85dc5692a9c5d9efe2e9be1",
   "phase": "standalone",
-  "recordedAtUtc": "2026-12-07T21:42:30.9923553Z",
+  "recordedAtUtc": "2026-12-07T22:35:41.8466093Z",
   "retryCount": 0,
   "resetBaseline": false,
   "complete": true,
   "result": {
     "setupSucceeded": true,
-    "setupDurationMs": 5864,
+    "setupDurationMs": 16428,
     "setupFailureOutput": null,
     "assertions": [
       {
@@ -20,7 +20,7 @@
         "skippedReason": null,
         "exitCode": 0,
         "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E course-work-storefront@1.0.0 lint\r\n\u003E eslint .\r\n\r\n",
-        "durationMs": 3092
+        "durationMs": 6542
       },
       {
         "name": "tests-pass",
@@ -31,13 +31,13 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E course-work-storefront@1.0.0 test\r\n\u003E vitest run\r\n\r\n\r\n RUN  v5.1.2 C:/Users/lubo_/Desktop/course-work-java/frontend\r\n\r\n\r\n Test Files  7 passed (7)\r\n      Tests  42 passed (42)\r\n   Start at  23:42:21\r\n   Duration  6.33s (environment 67%, setup 18%, tests 9%, transform 3%, import 3%)\r\n\r\n",
-        "durationMs": 7798,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E course-work-storefront@1.0.0 test\r\n\u003E vitest run\r\n\r\n\r\n RUN  v5.1.2 C:/Users/lubo_/Desktop/course-work-java/frontend\r\n\r\n\r\n Test Files  13 passed (13)\r\n      Tests  72 passed (72)\r\n   Start at  00:35:05\r\n   Duration  27.37s (environment 68%, setup 17%, tests 10%, import 2%, transform 2%)\r\n\r\nEnvironment  jsdom was created 13 times \u00B7 105.61s total, 68% of tracked time\r\n             create it once per worker with pool: \u0027vmThreads\u0027 (keeps per-file isolation) or isolate: false (shares it across files)\r\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\r\n\r\n",
+        "durationMs": 30474,
         "testResults": {
           "testFramework": "vitest",
           "runnerDetectedFrom": "package_json",
-          "testsTotal": 42,
-          "testsPassed": 42,
+          "testsTotal": 72,
+          "testsPassed": 72,
           "testsFailed": 0,
           "testsSkipped": 0,
           "parseFailed": false
@@ -52,20 +52,20 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E course-work-storefront@1.0.0 build\r\n\u003E vite build\r\n\r\n\u001B[36mvite v8.4.1 \u001B[32mbuilding client environment for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u2713 62 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\ndist/index.html                                                   0.60 kB \u2502 gzip:  0.36 kB\r\ndist/assets/space-grotesk-vietnamese-700-normal-DMty7AZE.woff2    4.20 kB\r\ndist/assets/space-grotesk-vietnamese-400-normal-B7xT_GF5.woff2    4.29 kB\r\ndist/assets/space-grotesk-vietnamese-600-normal-DUi7WF5p.woff2    4.31 kB\r\ndist/assets/space-grotesk-vietnamese-500-normal-BmEvtly_.woff2    4.32 kB\r\ndist/assets/space-grotesk-vietnamese-700-normal-Duxec5Rn.woff     5.58 kB\r\ndist/assets/space-grotesk-vietnamese-600-normal-D6zpsUhD.woff     5.70 kB\r\ndist/assets/space-grotesk-vietnamese-500-normal-BTqKIpxg.woff     5.71 kB\r\ndist/assets/space-grotesk-vietnamese-400-normal-BIWiOVfw.woff     5.72 kB\r\ndist/assets/space-grotesk-latin-ext-700-normal-BQnZhY3m.woff2    11.99 kB\r\ndist/assets/space-grotesk-latin-ext-400-normal-CfP_5XZW.woff2    12.25 kB\r\ndist/assets/space-grotesk-latin-ext-500-normal-DUe3BAxM.woff2    12.27 kB\r\ndist/assets/space-grotesk-latin-ext-600-normal-DxxdqCpr.woff2    12.28 kB\r\ndist/assets/space-grotesk-latin-700-normal-RjhwGPKo.woff2        12.84 kB\r\ndist/assets/space-grotesk-latin-600-normal-DjKNqYRj.woff2        13.28 kB\r\ndist/assets/space-grotesk-latin-500-normal-lFbtlQH6.woff2        13.31 kB\r\ndist/assets/space-grotesk-latin-400-normal-CJ-V5oYT.woff2        13.38 kB\r\ndist/assets/space-grotesk-latin-700-normal-CwsQ-cCU.woff         16.41 kB\r\ndist/assets/space-grotesk-latin-ext-700-normal-HVCqSBdx.woff     16.46 kB\r\ndist/assets/space-grotesk-latin-ext-600-normal-VcznFIpX.woff     16.72 kB\r\ndist/assets/space-grotesk-latin-ext-400-normal-DRPE3kg4.woff     16.78 kB\r\ndist/assets/space-grotesk-latin-ext-500-normal-3dgZTiw9.woff     16.78 kB\r\ndist/assets/space-grotesk-latin-600-normal-BflQw4A9.woff         16.88 kB\r\ndist/assets/space-grotesk-latin-500-normal-CNSSEhBt.woff         16.98 kB\r\ndist/assets/space-grotesk-latin-400-normal-BnQMeOim.woff         17.00 kB\r\ndist/assets/index-Btyhjr0O.css                                   25.63 kB \u2502 gzip:  5.46 kB\r\ndist/assets/index-DAfAV369.js                                   293.69 kB \u2502 gzip: 91.85 kB\r\n\r\n\u001B[32m\u2713 built in 368ms\u001B[39m\r\n",
-        "durationMs": 1682
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E course-work-storefront@1.0.0 build\r\n\u003E vite build\r\n\r\n\u001B[36mvite v8.4.1 \u001B[32mbuilding client environment for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u2713 75 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\ndist/index.html                                                   0.60 kB \u2502 gzip:  0.36 kB\r\ndist/assets/space-grotesk-vietnamese-700-normal-DMty7AZE.woff2    4.20 kB\r\ndist/assets/space-grotesk-vietnamese-400-normal-B7xT_GF5.woff2    4.29 kB\r\ndist/assets/space-grotesk-vietnamese-600-normal-DUi7WF5p.woff2    4.31 kB\r\ndist/assets/space-grotesk-vietnamese-500-normal-BmEvtly_.woff2    4.32 kB\r\ndist/assets/space-grotesk-vietnamese-700-normal-Duxec5Rn.woff     5.58 kB\r\ndist/assets/space-grotesk-vietnamese-600-normal-D6zpsUhD.woff     5.70 kB\r\ndist/assets/space-grotesk-vietnamese-500-normal-BTqKIpxg.woff     5.71 kB\r\ndist/assets/space-grotesk-vietnamese-400-normal-BIWiOVfw.woff     5.72 kB\r\ndist/assets/space-grotesk-latin-ext-700-normal-BQnZhY3m.woff2    11.99 kB\r\ndist/assets/space-grotesk-latin-ext-400-normal-CfP_5XZW.woff2    12.25 kB\r\ndist/assets/space-grotesk-latin-ext-500-normal-DUe3BAxM.woff2    12.27 kB\r\ndist/assets/space-grotesk-latin-ext-600-normal-DxxdqCpr.woff2    12.28 kB\r\ndist/assets/space-grotesk-latin-700-normal-RjhwGPKo.woff2        12.84 kB\r\ndist/assets/space-grotesk-latin-600-normal-DjKNqYRj.woff2        13.28 kB\r\ndist/assets/space-grotesk-latin-500-normal-lFbtlQH6.woff2        13.31 kB\r\ndist/assets/space-grotesk-latin-400-normal-CJ-V5oYT.woff2        13.38 kB\r\ndist/assets/space-grotesk-latin-700-normal-CwsQ-cCU.woff         16.41 kB\r\ndist/assets/space-grotesk-latin-ext-700-normal-HVCqSBdx.woff     16.46 kB\r\ndist/assets/space-grotesk-latin-ext-600-normal-VcznFIpX.woff     16.72 kB\r\ndist/assets/space-grotesk-latin-ext-400-normal-DRPE3kg4.woff     16.78 kB\r\ndist/assets/space-grotesk-latin-ext-500-normal-3dgZTiw9.woff     16.78 kB\r\ndist/assets/space-grotesk-latin-600-normal-BflQw4A9.woff         16.88 kB\r\ndist/assets/space-grotesk-latin-500-normal-CNSSEhBt.woff         16.98 kB\r\ndist/assets/space-grotesk-latin-400-normal-BnQMeOim.woff         17.00 kB\r\ndist/assets/index-DiUHPmde.css                                   35.38 kB \u2502 gzip:  7.05 kB\r\ndist/assets/index-D7DGmu2v.js                                   323.38 kB \u2502 gzip: 98.15 kB\r\n\r\n\u001B[32m\u2713 built in 906ms\u001B[39m\r\n",
+        "durationMs": 3697
       },
       {
         "name": "homepage-serves",
         "kind": "http-probe",
         "verificationMethod": "http-status",
-        "passed": true,
+        "passed": false,
         "timedOut": false,
         "skipped": false,
         "skippedReason": null,
-        "exitCode": null,
-        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\r\n\u003Chtml lang=\u0022en\u0022\u003E\r\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\r\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\r\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\r\n    \u003Cmeta\r\n      name=\u0022description\u0022\r\n      content=\u0022A considered collection of useful things for everyday life.\u0022\r\n    /\u003E\r\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#f9f4f7\u0022 /\u003E\r\n    \u003Ctitle\u003ECommon Goods \u2014 Everyday Store\u003C/title\u003E\r\n  \u003C/head\u003E\r\n  \u003Cbody\u003E\r\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\r\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.jsx\u0022\u003E\u003C/script\u003E\r\n  \u003C/body\u003E\r\n\u003C/html\u003E\r\n\n--- server output ---\nnpm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E course-work-storefront@1.0.0 dev\r\n\u003E vite --host 127.0.0.1\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v8.4.1\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m393\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5173\u001B[22m/\u001B[39m\r\n",
-        "durationMs": 1576
+        "exitCode": 1,
+        "outputSample": "server exited before responding (exit=1)\n--- server output ---\nnpm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E course-work-storefront@1.0.0 dev\r\n\u003E vite --host 127.0.0.1\r\n\r\n\u001B[31merror when starting dev server:\r\nError: Found another Vite dev process for this project at http://localhost:5173/ (PID 19336).\r\nPass --bypass-lock to bypass this check.\r\n    at scanCommandLocks (file:///C:/Users/lubo_/Desktop/course-work-java/frontend/node_modules/vite/dist/node/cli.js:741:9)\r\n    at async Object.publish (file:///C:/Users/lubo_/Desktop/course-work-java/frontend/node_modules/vite/dist/node/cli.js:808:4)\r\n    at async BasicMinimalPluginContext.configureServer (file:///C:/Users/lubo_/Desktop/course-work-java/frontend/node_modules/vite/dist/node/cli.js:852:3)\r\n    at async applyMiddlewares (file:///C:/Users/lubo_/Desktop/course-work-java/frontend/node_modules/vite/dist/node/chunks/node.js:26096:84)\r\n    at async _createServer (file:///C:/Users/lubo_/Desktop/course-work-java/frontend/node_modules/vite/dist/node/chunks/node.js:26008:3)\r\n    at async CAC.\u003Canonymous\u003E (file:///C:/Users/lubo_/Desktop/course-work-java/frontend/node_modules/vite/dist/node/cli.js:962:18) {\r\n  plugin: \u0027vite:command-lock\u0027,\r\n  hook: \u0027configureServer\u0027\r\n}\u001B[39m\r\n",
+        "durationMs": 4838
       }
     ],
     "executions": [
@@ -86,10 +86,10 @@
         "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
         "packageManagerVersion": "11.21.3",
         "cleanup": {
-          "RootProcessId": 3560,
+          "RootProcessId": 26636,
           "Completed": true,
           "ProcessesObserved": 5,
-          "ProcessesTerminated": 0,
+          "ProcessesTerminated": 1,
           "Failure": null
         }
       },
@@ -110,10 +110,10 @@
         "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
         "packageManagerVersion": "11.21.3",
         "cleanup": {
-          "RootProcessId": 13304,
+          "RootProcessId": 6596,
           "Completed": true,
           "ProcessesObserved": 7,
-          "ProcessesTerminated": 0,
+          "ProcessesTerminated": 1,
           "Failure": null
         }
       },
@@ -133,10 +133,10 @@
         "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
         "packageManagerVersion": "11.21.3",
         "cleanup": {
-          "RootProcessId": 27360,
+          "RootProcessId": 19816,
           "Completed": true,
-          "ProcessesObserved": 15,
-          "ProcessesTerminated": 0,
+          "ProcessesObserved": 21,
+          "ProcessesTerminated": 1,
           "Failure": null
         }
       },
@@ -157,10 +157,10 @@
         "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
         "packageManagerVersion": "11.21.3",
         "cleanup": {
-          "RootProcessId": 11580,
+          "RootProcessId": 20032,
           "Completed": true,
           "ProcessesObserved": 7,
-          "ProcessesTerminated": 0,
+          "ProcessesTerminated": 1,
           "Failure": null
         }
       },
@@ -184,10 +184,10 @@
         "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
         "packageManagerVersion": "11.21.3",
         "cleanup": {
-          "RootProcessId": 27440,
+          "RootProcessId": 23808,
           "Completed": true,
           "ProcessesObserved": 7,
-          "ProcessesTerminated": 5,
+          "ProcessesTerminated": 0,
           "Failure": null
         }
       }

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import useCart from '../../hooks/useCart';
+import useUser from '../../hooks/useUser';
 import UserSelector from './UserSelector';
 
 const navigation = [
@@ -46,6 +48,8 @@ function CartMark() {
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { totalQuantity, loading, error } = useCart();
+  const { selectedUserId } = useUser();
 
   return (
     <header className="site-header">
@@ -63,9 +67,22 @@ export default function Header() {
           <div className="desktop-user-selector">
             <UserSelector id="desktop-demo-user" />
           </div>
-          <Link aria-label="Shopping cart" className="cart-link" to="/cart">
+          <Link
+            aria-label={
+              selectedUserId !== null && !loading && !error
+                ? `Shopping cart, ${totalQuantity} items`
+                : 'Shopping cart'
+            }
+            className="cart-link"
+            to="/cart"
+          >
             <CartMark />
-            <span className="cart-link__label">Cart</span>
+            <span className="cart-link__label">
+              Cart
+              {selectedUserId !== null && !loading && !error
+                ? ` — ${totalQuantity}`
+                : ''}
+            </span>
           </Link>
           <button
             aria-controls="mobile-navigation"
