@@ -620,11 +620,13 @@ frontend/
 │   ├── api/             # Native Fetch client and endpoint modules
 │   ├── assets/          # Local storefront illustration
 │   ├── components/      # Shared layout, product, cart, and order UI
+│   │   └── admin/       # Separate demonstration administration shell
 │   ├── context/         # User and cart state providers
 │   ├── hooks/           # User, cart, product, and category hooks
-│   ├── pages/           # Storefront, profile, cart, checkout, and order routes
+│   ├── pages/           # Storefront, profile, cart, checkout, order, and admin routes
 │   ├── styles/          # Design tokens and responsive CSS
-│   └── test/            # Unit and routed workflow tests
+│   ├── test/            # Unit, storefront, and administration workflow tests
+│   └── utils/           # Shared formatting and API-contract helpers
 ├── .env.example
 ├── eslint.config.js
 ├── package.json
@@ -707,3 +709,68 @@ The user selector stores only a numeric user ID in localStorage and confirms
 that it still exists through `GET /users/{id}` when restoring it. This is a
 coursework demonstration convenience, **not authentication**; the backend
 does not implement identity verification or authorization.
+
+## Demonstration administration area
+
+The frontend also provides a management interface under `/admin`. It is a
+demonstration UI for the existing backend, not a protected administrator
+account. The backend has no authentication or authorization, so do not expose
+this application or its write endpoints to an untrusted network.
+
+### Routes and available operations
+
+- `/admin` — current product, in-stock, out-of-stock, category, and customer
+  totals fetched from the existing APIs. Order counts and revenue are not
+  shown because the backend has no global order-list endpoint.
+- `/admin/products` — search and filter the actual product catalogue, sort by
+  ID/name/price, paginate, edit, and delete products. `/admin/products/new`
+  creates a product and `/admin/products/:id/edit` edits one.
+- `/admin/categories` — search, sort, paginate, edit, and delete category
+  records. `/admin/categories/new` creates one and
+  `/admin/categories/:id/edit` edits one.
+- `/admin/customers` — locally search the actual user collection returned by
+  `GET /users`; `/admin/customers/:id` shows a customer and their orders.
+- `/admin/orders` — select a customer to retrieve their actual orders;
+  `/admin/orders/:id` shows an order and offers only backend-permitted status
+  changes.
+
+The interface calls the same existing Spring endpoints used by the
+storefront; it does not add API routes or database tables. Product forms use
+the current API constraints: required name and description, a description
+of at least 15 characters, non-negative price and stock, and zero stock is
+valid. Product update requests replace the full product payload. Since the
+product DTO does not include category IDs, the edit page discovers category
+links through category-filtered product pages and rechecks them before saving
+to avoid unintentionally clearing links. The backend has no record version,
+so simultaneous edits cannot be made atomic. Category deletion is confirmed
+and may be rejected by the backend when relationships prevent it; the UI
+does not unlink products automatically.
+
+Orders must be queried for a selected customer using
+`GET /api/orders?userId=<id>`; the UI does not claim that this is a global
+order list. Permitted transitions are `PENDING` to `CONFIRMED` or
+`CANCELLED`, `CONFIRMED` to `SHIPPED` or `CANCELLED`, and `SHIPPED` to
+`DELIVERED`. `DELIVERED` and `CANCELLED` are terminal. Cancellation asks for
+confirmation and delegates stock restoration to the backend. Customer
+inspection and order selection are independent of the storefront's selected
+demo user and do not change that user's cart.
+
+The administration shell is responsive and links to the existing Swagger UI
+at <http://localhost:8080/swagger-ui/index.html>. It uses flat tables and
+forms consistent with the storefront design. The interface does not provide
+authentication, authorization, role management, global order analytics,
+payments, bulk imports, or destructive relationship cleanup.
+
+Run the frontend checks from `frontend/` after changing administration code:
+
+```powershell
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+```
+
+Equivalent macOS commands are `npm run lint`, `npm test`, and `npm run build`.
+The administration workflow tests cover real route rendering with mocked API
+boundaries, form validation and payloads, preservation and conflict detection
+for product category links, deletion confirmation, customer-scoped order
+isolation, and valid order transitions.

@@ -17,6 +17,7 @@ export default function Footer() {
           <Link to="/products">Products</Link>
           <Link to="/categories">Categories</Link>
           <Link to="/profile">Demo profile</Link>
+          <Link to="/admin">Store management</Link>
         </nav>
         <p className="site-footer__coursework">Coursework storefront · 2026</p>
       </div>
