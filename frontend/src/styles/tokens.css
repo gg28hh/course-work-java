@@ -1,0 +1,24 @@
+:root {
+  color-scheme: light;
+
+  --color-text: #363636;
+  --color-primary: #363636;
+  --color-blue: #bbcffb;
+  --color-pink: #f6d2de;
+  --color-background: #f9f4f7;
+  --color-white: #ffffff;
+  --color-paper: #eee8e9;
+  --color-text-secondary: #737373;
+  --color-divider: rgb(54 54 54 / 14%);
+  --color-error: #8d3341;
+
+  --radius-default: 0;
+  --radius-button: 999px;
+
+  --transition-fast: 150ms;
+  --transition-normal: 220ms;
+
+  --content-width: 1440px;
+  --page-gutter: clamp(1rem, 4.2vw, 4rem);
+  --font-body: "Space Grotesk", "Arial", sans-serif;
+}

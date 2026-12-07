@@ -539,3 +539,117 @@ exception details are not part of the public API.
 - **Port 8080 already in use:** stop the other local service using the port, then restart this application. The repository does not configure an alternate port.
 - **Maven dependency download errors:** check network/proxy settings and try `.\mvnw.cmd -U test` (Windows) or `./mvnw -U test` (macOS) to refresh Maven's dependency metadata. Do not add a dependency version override unless the actual error shows it is needed.
 - **Integration tests fail:** check MySQL is running, `cw_test` exists, the test user can connect from `127.0.0.1`, and the test environment variables are set. Keep development and test databases separate.
+
+## React storefront
+
+The React frontend lives in `frontend/` and is a separate Vite application. It
+uses JavaScript and JSX, React Router, native Fetch, React Context for the
+demonstration user selection, plain CSS, ESLint, Vitest, and React Testing
+Library. It does not use a UI component framework.
+
+### Requirements and installation
+
+- Node.js **24 LTS** (24.23.0 or later within 24.x) or Node.js **26 or newer**.
+- npm, included with Node.js.
+- The Spring Boot backend and its MySQL database for live product/user data.
+
+From the repository root, install the frontend dependencies:
+
+```powershell
+Set-Location .\frontend
+Copy-Item .env.example .env.local
+npm install
+```
+
+Equivalent macOS commands:
+
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+```
+
+`npm install` creates or updates `frontend/package-lock.json`. The lockfile
+should be included with the frontend changes when it is generated in an
+environment with Node/npm available. Do not commit `node_modules`, `dist`, or
+local `.env` files.
+
+### Development and verification
+
+Start the backend on port `8080`, then run these commands from `frontend/`:
+
+```bash
+npm run dev
+npm run lint
+npm run test
+npm run build
+```
+
+The Vite development server is available at
+<http://localhost:5173>. `npm run test` runs Vitest once and exits. `npm run
+build` creates the production assets in `frontend/dist/`.
+
+The Vite development proxy forwards `/backend/...` to the backend after
+removing the `/backend` prefix; for example, `/backend/products` is forwarded
+to `http://localhost:8080/products`. The default settings are in
+`.env.example`:
+
+```dotenv
+VITE_API_BASE_URL=/backend
+VITE_BACKEND_ORIGIN=http://localhost:8080
+```
+
+Copy the example to `.env.local` for local overrides. These variables contain
+URLs only; never put database credentials in frontend environment variables.
+The development proxy does not exist in the production build. Set
+`VITE_API_BASE_URL` at build time to the public backend base URL, or deploy a
+reverse proxy that routes the frontend's API requests to Spring Boot.
+
+The backend API modules cover the existing Product, Category, User, Cart, and
+Order endpoints. Product search parameters are serialized without replacing
+the backend's zero-based paging or sort-field rules. Backend HTTP errors keep
+their safe message, status, path, and field-error arrays; empty responses,
+including 204 and bodyless 404 responses, are handled without an unconditional
+JSON parse.
+
+### Frontend structure and current scope
+
+```text
+frontend/
+├── src/
+│   ├── api/             # Native Fetch client and endpoint modules
+│   ├── assets/          # Local storefront illustration
+│   ├── components/      # Shared controls, layout and product presentation
+│   ├── context/         # Demonstration user selection
+│   ├── hooks/           # Product preview loading
+│   ├── pages/           # Homepage and route pages
+│   ├── styles/          # Design tokens and responsive CSS
+│   └── test/            # Vitest and React Testing Library
+├── .env.example
+├── eslint.config.js
+├── package.json
+└── vite.config.js
+```
+
+The visual system uses charcoal `#363636`, pastel blue `#BBCFFB`, pastel pink
+`#F6D2DE`, off-white `#F9F4F7`, and the open-source Space Grotesk font. The
+layout uses flat square-edged surfaces, oversized editorial headings,
+responsive gutters, restrained pill buttons, visible keyboard focus, and
+reduced-motion support.
+
+The homepage and basic `/products` page display real products from
+`GET /products`; other routes are explicitly marked as unfinished foundations
+for later tasks. Complete catalogue filtering, product details, cart,
+checkout, and order-history workflows are not implemented here.
+
+The backend Product DTO has no image URL. Product tiles therefore use a
+labelled, pastel placeholder and support a future image source without
+assuming that the current API provides one. The hero uses an original local
+unbranded illustration instead of unrelated stock photography. The two
+referenced design images were not available in the workspace when this
+foundation was prepared, so the styling follows the written visual direction.
+
+The user selector stores only a numeric user ID in localStorage and confirms
+that it still exists through `GET /users/{id}` when restoring it. This is a
+coursework demonstration convenience, **not authentication**; the backend
+does not implement identity verification or authorization.

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 680" fill="none">
+  <title>Unbranded paper forms arranged as a studio still life</title>
+  <rect width="760" height="680" fill="#F6D2DE"/>
+  <path d="M58 500H702" stroke="#363636" stroke-opacity=".16" stroke-width="2"/>
+  <path d="M106 500V220H274V500" fill="#BBCFFB"/>
+  <path d="M106 220L190 172L274 220" fill="#F9F4F7"/>
+  <path d="M190 172V452" stroke="#363636" stroke-opacity=".14" stroke-width="2"/>
+  <rect x="275" y="338" width="314" height="162" fill="#F9F4F7"/>
+  <path d="M275 338L357 287H671L589 338H275Z" fill="#FFFFFF"/>
+  <path d="M589 338L671 287V449L589 500V338Z" fill="#BBCFFB"/>
+  <path d="M340 386H505" stroke="#363636" stroke-width="3"/>
+  <path d="M340 406H470" stroke="#363636" stroke-opacity=".45" stroke-width="2"/>
+  <path d="M340 426H492" stroke="#363636" stroke-opacity=".45" stroke-width="2"/>
+  <rect x="492" y="143" width="108" height="194" fill="#363636"/>
+  <rect x="506" y="157" width="80" height="166" fill="#F9F4F7"/>
+  <path d="M523 184H569" stroke="#363636" stroke-width="2"/>
+  <path d="M523 196H560" stroke="#363636" stroke-opacity=".45" stroke-width="1.5"/>
+  <path d="M523 208H569" stroke="#363636" stroke-opacity=".45" stroke-width="1.5"/>
+  <circle cx="550" cy="275" r="13" fill="#F6D2DE"/>
+  <path d="M107 500H671" stroke="#363636" stroke-width="2"/>
+</svg>

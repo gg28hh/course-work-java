@@ -1,0 +1,24 @@
+{
+  "planHash": "79428baa28fb30c406630c5ee4e873b7d5a39253c85dc5692a9c5d9efe2e9be1",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-07T21:07:33.8134113Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": false,
+  "runningStep": "environment-preflight",
+  "partialOutput": "[node_resolution_failed] Could not resolve Node runtime \u0027node\u0027: An error occurred trying to start process \u0027node\u0027 with working directory \u0027C:\\Users\\lubo_\\Desktop\\course-work-java\\frontend\u0027. The system cannot find the file specified.",
+  "cleanupCompleted": true,
+  "result": {
+    "setupSucceeded": false,
+    "setupDurationMs": 0,
+    "setupFailureOutput": "Could not resolve Node runtime \u0027node\u0027: An error occurred trying to start process \u0027node\u0027 with working directory \u0027C:\\Users\\lubo_\\Desktop\\course-work-java\\frontend\u0027. The system cannot find the file specified.",
+    "assertions": [],
+    "executions": [],
+    "environmentError": {
+      "Code": "node_resolution_failed",
+      "Message": "Could not resolve Node runtime \u0027node\u0027: An error occurred trying to start process \u0027node\u0027 with working directory \u0027C:\\Users\\lubo_\\Desktop\\course-work-java\\frontend\u0027. The system cannot find the file specified.",
+      "Expected": null,
+      "Actual": null
+    }
+  }
+}
