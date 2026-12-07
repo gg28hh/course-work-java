@@ -5,6 +5,8 @@ import com.example.cw.cart.CartRepository;
 import com.example.cw.cart.mapper.CartMapper;
 import com.example.cw.cart.model.Cart;
 import com.example.cw.cart.model.CartDTO;
+import com.example.cw.exceptions.UserNotFoundException;
+import com.example.cw.user.UserRepository;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -15,13 +17,16 @@ public class GetCartService implements Query<Integer, CartDTO> {
 
     private final CartRepository cartRepository;
     private final CartMapper cartMapper;
+    private final UserRepository userRepository;
 
     public GetCartService(
             CartRepository cartRepository,
-            CartMapper cartMapper
+            CartMapper cartMapper,
+            UserRepository userRepository
     ) {
         this.cartRepository = cartRepository;
         this.cartMapper = cartMapper;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -34,7 +39,10 @@ public class GetCartService implements Query<Integer, CartDTO> {
             );
         }
 
-        Cart cart = cartRepository.findByUserId(userId)
+        userRepository.findById(userId)
+                .orElseThrow(UserNotFoundException::new);
+
+        Cart cart = cartRepository.findByUser_Id(userId)
                 .orElse(null);
 
         if (cart == null) {

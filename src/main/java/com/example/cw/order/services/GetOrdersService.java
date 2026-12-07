@@ -4,6 +4,8 @@ import com.example.cw.Query;
 import com.example.cw.order.OrderRepository;
 import com.example.cw.order.mapper.OrderMapper;
 import com.example.cw.order.model.OrderDTO;
+import com.example.cw.exceptions.UserNotFoundException;
+import com.example.cw.user.UserRepository;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -17,13 +19,16 @@ public class GetOrdersService
 
     private final OrderRepository orderRepository;
     private final OrderMapper orderMapper;
+    private final UserRepository userRepository;
 
     public GetOrdersService(
             OrderRepository orderRepository,
-            OrderMapper orderMapper
+            OrderMapper orderMapper,
+            UserRepository userRepository
     ) {
         this.orderRepository = orderRepository;
         this.orderMapper = orderMapper;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -37,9 +42,12 @@ public class GetOrdersService
             );
         }
 
+        userRepository.findById(userId)
+                .orElseThrow(UserNotFoundException::new);
+
         // 2. Find all orders belonging to the user
         List<OrderDTO> orders = orderRepository
-                .findByUserId(userId)
+                .findByUser_Id(userId)
                 .stream()
                 .map(orderMapper::toDTO)
                 .toList();

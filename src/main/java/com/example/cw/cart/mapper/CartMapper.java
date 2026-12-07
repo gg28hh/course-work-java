@@ -39,7 +39,7 @@ public class CartMapper {
         CartDTO dto = new CartDTO();
 
         dto.setId(cart.getId());
-        dto.setUserId(cart.getUserId());
+        dto.setUserId(cart.getUser().getId());
 
         BigDecimal totalPrice = BigDecimal.ZERO;
 

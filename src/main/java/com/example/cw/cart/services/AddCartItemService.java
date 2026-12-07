@@ -11,6 +11,9 @@ import com.example.cw.cart.model.CartItem;
 import com.example.cw.exceptions.ProductNotFoundException;
 import com.example.cw.product.ProductRepository;
 import com.example.cw.product.model.Product;
+import com.example.cw.exceptions.UserNotFoundException;
+import com.example.cw.user.UserRepository;
+import com.example.cw.user.model.User;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -24,17 +27,20 @@ public class AddCartItemService
     private final CartItemRepository cartItemRepository;
     private final ProductRepository productRepository;
     private final CartMapper cartMapper;
+    private final UserRepository userRepository;
 
     public AddCartItemService(
             CartRepository cartRepository,
             CartItemRepository cartItemRepository,
             ProductRepository productRepository,
-            CartMapper cartMapper
+            CartMapper cartMapper,
+            UserRepository userRepository
     ) {
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
         this.productRepository = productRepository;
         this.cartMapper = cartMapper;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -54,14 +60,17 @@ public class AddCartItemService
             );
         }
 
+        User user = userRepository.findById(command.getUserId())
+                .orElseThrow(UserNotFoundException::new);
+
         Product product = productRepository
                 .findById(command.getProductId())
                 .orElseThrow(ProductNotFoundException::new);
 
         Cart cart = cartRepository
-                .findByUserId(command.getUserId())
+                .findByUser_Id(command.getUserId())
                 .orElseGet(() ->
-                        cartRepository.save(new Cart(command.getUserId()))
+                        cartRepository.save(new Cart(user))
                 );
 
         CartItem existingItem = cartItemRepository

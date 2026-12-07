@@ -1,5 +1,6 @@
 package com.example.cw.cart.model;
 
+import com.example.cw.user.model.User;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,8 +13,14 @@ public class Cart {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "user_id", nullable = false, unique = true)
-    private Integer userId;
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+        name = "user_id",
+        nullable = false,
+        unique = true,
+        foreignKey = @ForeignKey(name = "fk_carts_user")
+    )
+    private User user;
 
     @OneToMany(
         mappedBy = "cart",
@@ -25,8 +32,11 @@ public class Cart {
     protected Cart() {
     }
 
-    public Cart(Integer userId) {
-        this.userId = userId;
+    public Cart(User user) {
+        if (user == null) {
+            throw new IllegalArgumentException("Cart user must not be null");
+        }
+        this.user = user;
     }
 
     public Integer getId() {
@@ -34,7 +44,11 @@ public class Cart {
     }
 
     public Integer getUserId() {
-        return userId;
+        return user.getId();
+    }
+
+    public User getUser() {
+        return user;
     }
 
     public List<CartItem> getItems() {

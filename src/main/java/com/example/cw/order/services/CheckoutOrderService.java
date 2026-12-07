@@ -5,6 +5,7 @@ import com.example.cw.cart.CartRepository;
 import com.example.cw.cart.model.Cart;
 import com.example.cw.cart.model.CartItem;
 import com.example.cw.exceptions.ProductNotFoundException;
+import com.example.cw.exceptions.UserNotFoundException;
 import com.example.cw.order.OrderProductRepository;
 import com.example.cw.order.OrderRepository;
 import com.example.cw.order.mapper.OrderMapper;
@@ -13,6 +14,8 @@ import com.example.cw.order.model.Order;
 import com.example.cw.order.model.OrderDTO;
 import com.example.cw.order.model.OrderItem;
 import com.example.cw.product.model.Product;
+import com.example.cw.user.UserRepository;
+import com.example.cw.user.model.User;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,17 +36,20 @@ public class CheckoutOrderService
     private final OrderRepository orderRepository;
     private final OrderProductRepository orderProductRepository;
     private final OrderMapper orderMapper;
+    private final UserRepository userRepository;
 
     public CheckoutOrderService(
             CartRepository cartRepository,
             OrderRepository orderRepository,
             OrderProductRepository orderProductRepository,
-            OrderMapper orderMapper
+            OrderMapper orderMapper,
+            UserRepository userRepository
     ) {
         this.cartRepository = cartRepository;
         this.orderRepository = orderRepository;
         this.orderProductRepository = orderProductRepository;
         this.orderMapper = orderMapper;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -62,8 +68,11 @@ public class CheckoutOrderService
 
         Integer userId = command.getUserId();
 
+        User user = userRepository.findById(userId)
+                .orElseThrow(UserNotFoundException::new);
+
         // 2. Find the user's cart
-        Cart cart = cartRepository.findByUserId(userId)
+        Cart cart = cartRepository.findByUser_Id(userId)
                 .orElse(null);
 
         if (cart == null) {
@@ -87,7 +96,7 @@ public class CheckoutOrderService
                 )
         );
 
-        Order order = new Order(userId);
+        Order order = new Order(user);
 
         BigDecimal totalPrice = BigDecimal.ZERO;
 

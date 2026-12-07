@@ -9,8 +9,10 @@ import com.example.cw.cart.model.CartDTO;
 import com.example.cw.cart.model.CartItem;
 import com.example.cw.cart.model.RemoveCartItemCommand;
 import com.example.cw.exceptions.ProductNotFoundException;
+import com.example.cw.exceptions.UserNotFoundException;
 import com.example.cw.product.ProductRepository;
 import com.example.cw.product.model.Product;
+import com.example.cw.user.UserRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,17 +24,20 @@ public class RemoveCartItemService implements Command<RemoveCartItemCommand, Car
     private final CartItemRepository cartItemRepository;
     private final ProductRepository productRepository;
     private final CartMapper cartMapper;
+    private final UserRepository userRepository;
 
     public RemoveCartItemService(
             CartRepository cartRepository,
             CartItemRepository cartItemRepository,
             ProductRepository productRepository,
-            CartMapper cartMapper) {
+            CartMapper cartMapper,
+            UserRepository userRepository) {
 
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
         this.productRepository = productRepository;
         this.cartMapper = cartMapper;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -50,7 +55,10 @@ public class RemoveCartItemService implements Command<RemoveCartItemCommand, Car
             );
         }
 
-        Cart cart = cartRepository.findByUserId(command.getUserId())
+        userRepository.findById(command.getUserId())
+                .orElseThrow(UserNotFoundException::new);
+
+        Cart cart = cartRepository.findByUser_Id(command.getUserId())
                 .orElse(null);
 
         if (cart == null) {

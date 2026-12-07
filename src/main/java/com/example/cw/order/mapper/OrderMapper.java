@@ -28,7 +28,7 @@ public class OrderMapper {
         OrderDTO dto = new OrderDTO();
 
         dto.setId(order.getId());
-        dto.setUserId(order.getUserId());
+        dto.setUserId(order.getUser().getId());
         dto.setStatus(order.getStatus());
         dto.setTotalPrice(order.getTotalPrice());
         dto.setCreatedAt(order.getCreatedAt());

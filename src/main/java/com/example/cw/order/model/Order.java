@@ -1,5 +1,6 @@
 package com.example.cw.order.model;
 
+import com.example.cw.user.model.User;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -14,8 +15,13 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "user_id", nullable = false)
-    private Integer userId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+        name = "user_id",
+        nullable = false,
+        foreignKey = @ForeignKey(name = "fk_customer_orders_user")
+    )
+    private User user;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -37,8 +43,11 @@ public class Order {
     protected Order() {
     }
 
-    public Order(Integer userId) {
-        this.userId = userId;
+    public Order(User user) {
+        if (user == null) {
+            throw new IllegalArgumentException("Order user must not be null");
+        }
+        this.user = user;
     }
 
     @PrePersist
@@ -53,7 +62,11 @@ public class Order {
     }
 
     public Integer getUserId() {
-        return userId;
+        return user.getId();
+    }
+
+    public User getUser() {
+        return user;
     }
 
     public OrderStatus getStatus() {
