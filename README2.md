@@ -1,0 +1,381 @@
+# Course Work Java: Local Setup Guide
+
+This guide describes the existing Spring Boot and MySQL application. Run all commands from the repository root, the directory containing `pom.xml`.
+
+## Required software
+
+- **JDK 17 or newer.** The project targets Java 17 (`<java.version>17</java.version>` in `pom.xml`). Spring Boot 4.1 requires Java 17 or newer and Maven 3.6.3 or newer. The local machine used to verify this guide has Temurin JDK 25.0.5 installed, which is within the Spring Boot 4.1 line's supported Java range.
+- **Maven:** the Maven Wrapper is configured to download and use Apache Maven 3.9.9. A separate Maven installation is not required when using `mvnw.cmd` or `./mvnw`.
+- **MySQL Server**. The project configuration does not pin a MySQL Server version. Install and start a local MySQL server listening on port `3306`.
+- **MySQL downloads:** use the official [MySQL Installer for Windows](https://dev.mysql.com/downloads/installer/) or the official [MySQL Community Server downloads](https://dev.mysql.com/downloads/mysql/) for macOS.
+- **MySQL Workbench** (optional). It provides a graphical way to run the SQL below and inspect tables.
+- **Git** to clone the repository.
+- **VS Code extensions** (recommended): Extension Pack for Java and Spring Boot Extension Pack. The Java extension pack includes Java language support, debugging and test support; the Spring pack adds Spring project tools.
+
+Check the installed Java version and the Maven version selected by the wrapper:
+
+```powershell
+java -version
+.\mvnw.cmd -version
+```
+
+The Java version must be 17 or newer. The wrapper downloads Maven 3.9.9 on first use and caches it under the current user's `.m2\wrapper\dists` directory.
+
+### Configure Java in Windows PowerShell
+
+The machine used for this task has JDK 25.0.5 here:
+
+```powershell
+C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot
+```
+
+Set `JAVA_HOME` and prepend its `bin` directory to `PATH` for the current PowerShell session (replace the path if the JDK is installed elsewhere):
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+java -version
+javac -version
+```
+
+To make the same settings persistent for the current Windows user, run:
+
+```powershell
+$jdk = "C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot"
+$javaBin = Join-Path $jdk "bin"
+[Environment]::SetEnvironmentVariable("JAVA_HOME", $jdk, "User")
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (-not $userPath) { $userPath = "" }
+if (($userPath -split ";") -notcontains $javaBin) {
+    $newPath = (@($javaBin) + @($userPath -split ";" | Where-Object { $_ })) -join ";"
+    [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
+}
+```
+
+Open a new PowerShell window after changing persistent variables. Confirm with `java -version` and `javac -version`.
+
+## Clone the project
+
+### Windows PowerShell
+
+```powershell
+git clone <repository-url> course-work-java
+Set-Location .\course-work-java
+```
+
+### macOS Terminal
+
+```bash
+git clone <repository-url> course-work-java
+cd course-work-java
+```
+
+Replace `<repository-url>` with the clone URL supplied for the course. The following commands assume the current directory is the cloned repository root.
+
+## Database setup
+
+The application uses these verified MySQL settings:
+
+| Purpose | Database | JDBC address | Username default | Password environment variable |
+|---|---|---|---|---|
+| Application | `cw` | `jdbc:mysql://localhost:3306/cw` | `root` (`DB_USERNAME` can override it) | `DB_PASSWORD` (required) |
+| Tests | `cw_test` | `jdbc:mysql://127.0.0.1:3306/cw_test` | `cw_cart_test` (`CART_TEST_DB_USERNAME` can override it) | `CART_TEST_DB_PASSWORD` |
+
+These settings are in `src/main/resources/application.properties` and `src/test/resources/application-cart-test.properties`. Do not use the development database for the integration tests: the tests write and update data in `cw_test`.
+
+### Install and start MySQL
+
+Install MySQL Server using the installer for your operating system, then start the MySQL service. The default local port used by this project is `3306`.
+
+Typical service controls:
+
+- **Windows PowerShell:** find the actual service name with `Get-Service | Where-Object { $_.Name -match 'mysql' -or $_.DisplayName -match 'mysql' }`, then start it with `Start-Service -Name 'MySQL80'` (replace `MySQL80` with the name found). Verify port 3306 with `Test-NetConnection localhost -Port 3306`.
+- **Windows GUI:** use the Windows Services app to start the installed MySQL service (often named `MySQL80`; the actual service name depends on the installer).
+- **macOS with Homebrew:** `brew services start mysql` (or start the installed MySQL service using the method chosen during installation).
+
+Use the MySQL client or Workbench to connect as a local MySQL administrator and run these commands. `IF NOT EXISTS` avoids deleting or resetting existing databases and users. Replace the example password values with strong local-only passwords; use the same password for each account in its matching environment variable below. Existing account passwords are not changed by `CREATE USER IF NOT EXISTS`, so ensure the environment variable matches the existing account.
+
+```sql
+CREATE DATABASE IF NOT EXISTS cw
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+CREATE DATABASE IF NOT EXISTS cw_test
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+CREATE USER IF NOT EXISTS 'coursework_app'@'localhost'
+  IDENTIFIED BY 'replace-with-a-local-app-password';
+GRANT ALL PRIVILEGES ON cw.* TO 'coursework_app'@'localhost';
+
+CREATE USER IF NOT EXISTS 'cw_cart_test'@'localhost'
+  IDENTIFIED BY 'replace-with-a-local-test-password';
+CREATE USER IF NOT EXISTS 'cw_cart_test'@'127.0.0.1'
+  IDENTIFIED BY 'replace-with-a-local-test-password';
+GRANT ALL PRIVILEGES ON cw_test.* TO 'cw_cart_test'@'localhost';
+GRANT ALL PRIVILEGES ON cw_test.* TO 'cw_cart_test'@'127.0.0.1';
+```
+
+The application defaults to `root` for `DB_USERNAME`, but the SQL above creates a dedicated app account; set `DB_USERNAME=coursework_app` to use it. The test URL explicitly connects to `127.0.0.1`, which is why the SQL grants access to both `localhost` and `127.0.0.1`. If an existing account's password must be changed, use `ALTER USER` explicitly; these commands do not change it.
+
+Hibernate is configured with `spring.jpa.hibernate.ddl-auto=update`; when the application or tests connect, Hibernate creates or updates the entity tables. There is no separate schema initialization script or migration tool configured.
+
+### Set local credentials without committing them
+
+Set environment variables in the terminal session that will run the application or tests. Do not put real passwords in source files or commit them.
+
+**Windows PowerShell, application:**
+
+```powershell
+$env:DB_USERNAME = "coursework_app"
+$env:DB_PASSWORD = "replace-with-a-local-app-password"
+```
+
+**Windows PowerShell, tests:**
+
+```powershell
+$env:CART_TEST_DB_USERNAME = "cw_cart_test"
+$env:CART_TEST_DB_PASSWORD = "replace-with-a-local-test-password"
+```
+
+**macOS Terminal, application:**
+
+```bash
+export DB_USERNAME='coursework_app'
+export DB_PASSWORD='replace-with-a-local-app-password'
+```
+
+**macOS Terminal, tests:**
+
+```bash
+export CART_TEST_DB_USERNAME='cw_cart_test'
+export CART_TEST_DB_PASSWORD='replace-with-a-local-test-password'
+```
+
+`DB_USERNAME` defaults to `root`, but `DB_PASSWORD` has no default and must be set. The test username defaults to `cw_cart_test`, while the test password must be set for database-backed tests. The test context-load and MySQL integration test classes are skipped when `CART_TEST_DB_PASSWORD` is not set.
+
+## Verification status for this workstation
+
+Verified on 2026-12-07:
+
+- Temurin JDK `25.0.5.1` was present at `C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot`, but Java was not on the original `PATH` and `JAVA_HOME` was unset. Builds succeeded after setting those variables for the PowerShell process.
+- The repaired wrapper downloaded and ran Apache Maven `3.9.9`.
+- `.\mvnw.cmd clean compile` succeeded and compiled all 78 main source files with Java release 17.
+- The User test command passed 14 tests with zero failures, errors, or skips.
+- The full suite passed: 128 tests reported, zero failures, zero errors, and 8 skipped. The skipped tests are database-gated; the test password was not configured.
+- No MySQL service was found and port 3306 was closed. Database initialization SQL was therefore not run, and the application could not be verified against MySQL. The Java debugger's launch attempt also failed during its own Maven build step; no HTTP runtime probes were completed.
+
+## Compile and run the application
+
+The application has no explicit `server.port` setting, so Spring Boot uses port **8080**. Its local base address is `http://localhost:8080`.
+
+### Compile
+
+After configuring a JDK and adding the `cw` database, run:
+
+**Windows PowerShell:**
+
+```powershell
+.\mvnw.cmd clean compile
+```
+
+**macOS Terminal:**
+
+```bash
+./mvnw clean compile
+```
+
+### Start with Maven
+
+Set `DB_USERNAME` and `DB_PASSWORD` as described above, then run:
+
+**Windows PowerShell:**
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+**macOS Terminal:**
+
+```bash
+./mvnw spring-boot:run
+```
+
+Keep the terminal open while the application is running. A successful startup message from Spring Boot indicates the server has started. In another terminal, confirm it responds:
+
+```text
+curl -i http://localhost:8080/users
+```
+
+With an empty database, the User endpoint returns HTTP `200` and an empty JSON array (`[]`).
+
+### Run `CwApplication.java` from VS Code
+
+1. Open the repository root in VS Code.
+2. Set `DB_USERNAME` and `DB_PASSWORD` in the environment used to launch VS Code. Alternatively, configure these variables in a local VS Code Java launch configuration and keep that local configuration out of Git.
+3. Open `src/main/java/com/example/cw/CwApplication.java`.
+4. Use the Java **Run** action above its `main` method.
+
+The application still needs the `cw` database and credentials when started this way. Do not run only the Java source file as a plain `java CwApplication.java` command; it depends on Maven-managed libraries.
+
+## Run automated tests
+
+Run commands from the repository root.
+
+### Entire test suite
+
+**Windows PowerShell:**
+
+```powershell
+.\mvnw.cmd test
+```
+
+**macOS Terminal:**
+
+```bash
+./mvnw test
+```
+
+Without `CART_TEST_DB_PASSWORD`, database integration tests and the application context-load test are skipped by the existing environment-variable conditions. With the test database and credentials set, they run against `cw_test`.
+
+### User module tests only
+
+**Windows PowerShell:**
+
+```powershell
+.\mvnw.cmd "-Dtest=UserServiceTest,UserControllerTest" test
+```
+
+**macOS Terminal:**
+
+```bash
+./mvnw "-Dtest=UserServiceTest,UserControllerTest" test
+```
+
+These User service and web-layer tests use Mockito and Spring MVC test support and do not require a live MySQL server.
+
+### Existing Cart and Order MySQL integration tests
+
+Create `cw_test`, grant the test user access, and set `CART_TEST_DB_USERNAME` and `CART_TEST_DB_PASSWORD` before running:
+
+**Windows PowerShell:**
+
+```powershell
+.\mvnw.cmd "-Dtest=CartPersistenceIntegrationTest,OrderPersistenceIntegrationTest,CheckoutRollbackIntegrationTest,OrderConcurrencyIntegrationTest,OrderWorkflowIntegrationTest" test
+```
+
+**macOS Terminal:**
+
+```bash
+./mvnw "-Dtest=CartPersistenceIntegrationTest,OrderPersistenceIntegrationTest,CheckoutRollbackIntegrationTest,OrderConcurrencyIntegrationTest,OrderWorkflowIntegrationTest" test
+```
+
+The integration tests are tagged with the `cart-test` profile and configure the test database in `application-cart-test.properties`. Keep the test database separate; the tests persist records and may update product stock.
+
+## Manually test the User API
+
+All examples use `http://localhost:8080`.
+
+The `curl` examples below use Bash syntax (macOS Terminal or Git Bash on Windows). A PowerShell alternative for the User API follows them.
+
+Create a user (successful response: HTTP `201`):
+
+```bash
+curl -i -X POST http://localhost:8080/users \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"Ada","lastName":"Lovelace","email":"Ada@example.com"}'
+```
+
+The response includes the generated `id`, normalized lowercase `email`, and `createdAt`. Use the returned ID below:
+
+```bash
+curl -i http://localhost:8080/users
+curl -i http://localhost:8080/users/1
+```
+
+Update a user (successful response: HTTP `200`):
+
+```bash
+curl -i -X PUT http://localhost:8080/users/1 \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"Augusta","lastName":"King","email":"augusta@example.com"}'
+```
+
+Invalid or missing request fields return HTTP `400`; a duplicate email returns HTTP `409`; an unknown user ID returns HTTP `404`.
+
+**Windows PowerShell alternative:**
+
+```powershell
+$created = Invoke-RestMethod -Method Post -Uri "http://localhost:8080/users" `
+  -ContentType "application/json" `
+  -Body (@{ firstName = "Ada"; lastName = "Lovelace"; email = "Ada@example.com" } | ConvertTo-Json)
+$created
+Invoke-RestMethod -Uri "http://localhost:8080/users"
+Invoke-RestMethod -Uri "http://localhost:8080/users/$($created.id)"
+```
+
+Update the created user:
+
+```powershell
+Invoke-RestMethod -Method Put -Uri "http://localhost:8080/users/$($created.id)" `
+  -ContentType "application/json" `
+  -Body (@{ firstName = "Augusta"; lastName = "King"; email = "augusta@example.com" } | ConvertTo-Json)
+```
+
+## Existing Product, Cart, and Order endpoint examples
+
+The User module is not yet connected to Cart or Order. Those modules continue to accept numerical `userId` values independently; create a User first if desired, then use its numeric `id` in these examples.
+
+Create a product (its description must be at least 15 characters; successful response: HTTP `201`):
+
+```bash
+curl -i -X POST http://localhost:8080/product \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Coursework Mug","description":"A durable ceramic mug for daily use.","price":12.50,"stockQuantity":10}'
+```
+
+Browse products or fetch the product created above:
+
+```bash
+curl -i "http://localhost:8080/products"
+curl -i http://localhost:8080/product/1
+```
+
+Add a product to user 1's cart (use a real product ID; successful response: HTTP `200`), then read the cart:
+
+```bash
+curl -i -X POST http://localhost:8080/api/cart/items \
+  -H "Content-Type: application/json" \
+  -d '{"userId":1,"productId":1,"quantity":2}'
+curl -i http://localhost:8080/api/cart/1
+```
+
+Checkout the cart (successful response: HTTP `201`) and list that user's orders:
+
+```bash
+curl -i -X POST http://localhost:8080/api/orders/checkout \
+  -H "Content-Type: application/json" \
+  -d '{"userId":1}'
+curl -i "http://localhost:8080/api/orders?userId=1"
+```
+
+Other existing operations include:
+
+- `PUT /api/cart/items` with `{"userId":1,"productId":1,"quantity":3}` to change a cart line.
+- `DELETE /api/cart/items?userId=1&productId=1` to remove a cart line.
+- `DELETE /api/cart/1/items` to clear a cart.
+- `GET /api/orders/{orderId}` to retrieve an order.
+- `PATCH /api/orders/{orderId}/status` with a body such as `{"status":"CONFIRMED"}`. Valid statuses are `PENDING`, `CONFIRMED`, `SHIPPED`, `DELIVERED`, and `CANCELLED`.
+
+## Troubleshooting
+
+- **`java` is not recognized / command not found:** install JDK 17, set `JAVA_HOME` to its installation directory, and add `%JAVA_HOME%\bin` (Windows) or `$JAVA_HOME/bin` (macOS) to `PATH`. Open a new terminal and check `java -version`.
+- **Maven wrapper download fails:** check network/proxy access to Maven Central. Maven 3.9.9 is downloaded by the wrapper into the user's Maven cache; no global Maven installation is needed.
+- **`mvn` is not recognized / command not found:** use `.\mvnw.cmd` on Windows or `./mvnw` on macOS; the project wrapper downloads Maven 3.9.9. A system Maven installation is optional.
+- **`JAVA_HOME` or `PATH` is wrong:** confirm `JAVA_HOME` points to the JDK root (the directory containing `bin`), not to `bin` itself. Restart the terminal after changing Windows environment settings.
+- **MySQL connection refused:** ensure MySQL Server is running and listening on port `3306`; verify the correct host (`localhost` for the app, `127.0.0.1` for the test profile).
+- **Access denied / incorrect credentials:** set `DB_USERNAME` and `DB_PASSWORD` for application startup, or `CART_TEST_DB_USERNAME` and `CART_TEST_DB_PASSWORD` for the test profile. Check the matching MySQL user's host entry and grants.
+- **Unknown database `cw` or `cw_test`:** create both databases using the SQL in Database setup. Hibernate creates entity tables but does not create the databases.
+- **Port 8080 already in use:** stop the other local service using the port, then restart this application. The repository does not configure an alternate port.
+- **Maven dependency download errors:** check network/proxy settings and try `.\mvnw.cmd -U test` (Windows) or `./mvnw -U test` (macOS) to refresh Maven's dependency metadata. Do not add a dependency version override unless the actual error shows it is needed.
+- **Integration tests fail:** check MySQL is running, `cw_test` exists, the test user can connect from `127.0.0.1`, and the test environment variables are set. Keep development and test databases separate.
