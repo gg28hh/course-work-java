@@ -620,9 +620,9 @@ frontend/
 │   ├── api/             # Native Fetch client and endpoint modules
 │   ├── assets/          # Local storefront illustration
 │   ├── components/      # Shared controls, layout and product presentation
-│   ├── context/         # Demonstration user selection
-│   ├── hooks/           # Product preview loading
-│   ├── pages/           # Homepage and route pages
+│   ├── context/         # Demonstration user context and provider
+│   ├── hooks/           # User, product, and category data hooks
+│   ├── pages/           # Homepage, catalogue, category, and detail routes
 │   ├── styles/          # Design tokens and responsive CSS
 │   └── test/            # Vitest and React Testing Library
 ├── .env.example
@@ -637,17 +637,51 @@ layout uses flat square-edged surfaces, oversized editorial headings,
 responsive gutters, restrained pill buttons, visible keyboard focus, and
 reduced-motion support.
 
-The homepage and basic `/products` page display real products from
-`GET /products`; other routes are explicitly marked as unfinished foundations
-for later tasks. Complete catalogue filtering, product details, cart,
-checkout, and order-history workflows are not implemented here.
+The homepage previews real products from `GET /products`. The `/products`
+route provides server-side name search (debounced by 300 ms), single-category
+filtering, inclusive minimum/maximum price filtering, availability filtering,
+sorting by the API-supported ID, name, or price fields, and zero-based
+server-side pagination (shown to users starting at page 1). Catalogue state is
+stored in the URL using `name`, `categoryId`, `minPrice`, `maxPrice`, `inStock`,
+`sortBy`, `direction`, `page`, and `size`. Valid filter changes reset the page;
+refresh and browser history restore the URL state.
 
-The backend Product DTO has no image URL. Product tiles therefore use a
-labelled, pastel placeholder and support a future image source without
-assuming that the current API provides one. The hero uses an original local
-unbranded illustration instead of unrelated stock photography. The two
-referenced design images were not available in the workspace when this
-foundation was prepared, so the styling follows the written visual direction.
+The backend product page response contains `products` and `totalProducts`
+only, so the frontend derives the number of pages from the selected page size.
+Category responses contain `categories`, `totalCategories`, `currentPage`,
+`totalPages`, and `pageSize`; the category browser and catalogue filter load
+all category pages rather than presenting an incomplete first-page list.
+`/categories` links each real category to `/products?categoryId=<id>`, and
+`/products/:id` loads a product's actual description, price, and stock from
+`GET /product/{id}`.
+
+Product tiles and detail pages can add an item through
+`POST /api/cart/items`, using the currently selected demonstration user's ID.
+Select a real user in the header or profile before adding. The backend remains
+authoritative for prices, stock, and cart contents; the frontend confirms the
+action only after a successful response and does not maintain a separate local
+cart. This user picker is a coursework convenience, not authentication.
+Out-of-stock products cannot be added, and detail-page quantities must be
+positive whole numbers within the currently reported stock.
+
+Product DTOs do not include image URLs or category relationships, so actual
+products use the existing labelled local image placeholder. The backend does
+not return a currency code; prices retain the existing locale-formatted
+numeric presentation without assuming a currency or converting values.
+Checkout, full cart management, and order history remain out of scope for this
+task. The two original design reference images were not available in the
+workspace, so the styling follows the written visual direction.
+
+Run the frontend checks from `frontend/`:
+
+```powershell
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+```
+
+Equivalent commands on macOS are `npm run lint`, `npm test`, and
+`npm run build`.
 
 The user selector stores only a numeric user ID in localStorage and confirms
 that it still exists through `GET /users/{id}` when restoring it. This is a

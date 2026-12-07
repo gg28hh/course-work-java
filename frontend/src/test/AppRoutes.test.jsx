@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getCategories } from '../api/categoryApi';
 import { getProducts } from '../api/productApi';
 import { getUser, getUsers } from '../api/userApi';
 import AppRoutes from '../AppRoutes';
@@ -13,6 +14,10 @@ vi.mock('../api/productApi', () => ({
 vi.mock('../api/userApi', () => ({
   getUser: vi.fn(),
   getUsers: vi.fn(),
+}));
+
+vi.mock('../api/categoryApi', () => ({
+  getCategories: vi.fn(),
 }));
 
 function renderRoutes(path = '/') {
@@ -40,6 +45,13 @@ describe('storefront routes', () => {
       ],
       totalProducts: 1,
     });
+    getCategories.mockResolvedValue({
+      categories: [],
+      totalCategories: 0,
+      currentPage: 0,
+      totalPages: 0,
+      pageSize: 100,
+    });
     getUsers.mockResolvedValue([]);
     getUser.mockResolvedValue({ id: 1 });
   });
@@ -63,7 +75,7 @@ describe('storefront routes', () => {
     fireEvent.click(screen.getAllByRole('link', { name: 'Products' })[0]);
 
     expect(
-      await screen.findByRole('heading', { name: 'Products' }),
+      await screen.findByRole('heading', { name: /find your/i }),
     ).toBeInTheDocument();
     expect(getProducts).toHaveBeenLastCalledWith(
       { page: 0, size: 12, sortBy: 'id', direction: 'asc' },

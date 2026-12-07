@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import Button from '../common/Button';
 import ProductImage from './ProductImage';
+import AddToCartButton from './AddToCartButton';
 import { formatPrice } from '../../utils/formatPrice';
 
 export default function ProductTile({ product }) {
@@ -33,15 +33,12 @@ export default function ProductTile({ product }) {
           <span className={inStock ? 'stock-status' : 'stock-status stock-status--empty'}>
             {inStock ? 'In stock' : 'Out of stock'}
           </span>
-          <Button
-            aria-label={`Add ${product.name} to cart`}
+          <AddToCartButton
             className="product-tile__add"
-            disabled
-            title="Cart actions are planned for a later task."
-            variant="secondary"
-          >
-            Add to cart
-          </Button>
+            disabled={!inStock}
+            productId={product.id}
+            productName={product.name}
+          />
         </div>
       </div>
     </article>

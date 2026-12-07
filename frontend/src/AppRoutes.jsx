@@ -4,6 +4,8 @@ import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import ProductsPage from './pages/ProductsPage';
+import ProductDetailsPage from './pages/ProductDetailsPage';
+import CategoriesPage from './pages/CategoriesPage';
 import ProfilePage from './pages/ProfilePage';
 
 function Soon({ eyebrow, title }) {
@@ -22,8 +24,8 @@ export default function AppRoutes() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="products" element={<ProductsPage />} />
-        <Route path="products/:id" element={<Soon eyebrow="Product" title="Product details" />} />
-        <Route path="categories" element={<Soon eyebrow="Browse" title="Categories" />} />
+        <Route path="products/:id" element={<ProductDetailsPage />} />
+        <Route path="categories" element={<CategoriesPage />} />
         <Route path="cart" element={<Soon eyebrow="Your selection" title="Shopping cart" />} />
         <Route path="checkout" element={<Soon eyebrow="Next step" title="Checkout" />} />
         <Route path="orders" element={<Soon eyebrow="Your account" title="Orders" />} />
