@@ -4,6 +4,7 @@ import com.example.cw.cart.CartRepository;
 import com.example.cw.cart.model.Cart;
 import com.example.cw.cart.model.CartItem;
 import com.example.cw.exceptions.ProductNotFoundException;
+import com.example.cw.exceptions.UserNotFoundException;
 import com.example.cw.order.OrderProductRepository;
 import com.example.cw.order.OrderRepository;
 import com.example.cw.order.mapper.OrderMapper;
@@ -12,7 +13,10 @@ import com.example.cw.order.model.Order;
 import com.example.cw.order.model.OrderDTO;
 import com.example.cw.order.model.OrderStatus;
 import com.example.cw.product.model.Product;
+import com.example.cw.user.UserRepository;
+import com.example.cw.user.model.User;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -27,6 +31,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,8 +49,23 @@ class CheckoutOrderServiceTest {
     @Mock
     private OrderMapper orderMapper;
 
+    @Mock
+    private UserRepository userRepository;
+
     @InjectMocks
     private CheckoutOrderService checkoutOrderService;
+
+    @BeforeEach
+    void provideExistingUserByDefault() {
+        lenient().when(userRepository.findById(anyInt()))
+                .thenAnswer(invocation -> Optional.of(createUser(invocation.getArgument(0))));
+    }
+
+    private User createUser(Integer id) {
+        User user = new User();
+        user.setId(id);
+        return user;
+    }
 
     private Product createProduct(
             Integer id,
@@ -67,7 +87,7 @@ class CheckoutOrderServiceTest {
             Product product,
             Integer quantity
     ) {
-        Cart cart = new Cart(userId);
+        Cart cart = new Cart(createUser(userId));
 
         CartItem item = new CartItem(
                 cart,
@@ -87,7 +107,7 @@ class CheckoutOrderServiceTest {
         Cart cart = createCart(7, product, 2);
         OrderDTO dto = new OrderDTO();
 
-        when(cartRepository.findByUserId(7))
+        when(cartRepository.findByUser_Id(7))
                 .thenReturn(Optional.of(cart));
 
         when(orderProductRepository.findByIdForUpdate(15))
@@ -118,7 +138,7 @@ class CheckoutOrderServiceTest {
 
         Order savedOrder = orderCaptor.getValue();
 
-        assertEquals(7, savedOrder.getUserId());
+        assertEquals(7, savedOrder.getUser().getId());
         assertEquals(OrderStatus.PENDING, savedOrder.getStatus());
         assertEquals(
                 new BigDecimal("25.00"),
@@ -142,7 +162,7 @@ class CheckoutOrderServiceTest {
     @Test
     void returnsNotFoundWhenCartDoesNotExist() {
 
-        when(cartRepository.findByUserId(7))
+        when(cartRepository.findByUser_Id(7))
                 .thenReturn(Optional.empty());
 
         ResponseEntity<OrderDTO> response =
@@ -165,9 +185,9 @@ class CheckoutOrderServiceTest {
     @Test
     void rejectsEmptyCart() {
 
-        Cart cart = new Cart(7);
+        Cart cart = new Cart(createUser(7));
 
-        when(cartRepository.findByUserId(7))
+        when(cartRepository.findByUser_Id(7))
                 .thenReturn(Optional.of(cart));
 
         assertThrows(
@@ -190,7 +210,7 @@ class CheckoutOrderServiceTest {
         Product product = createProduct(15, 1, 12.50);
         Cart cart = createCart(7, product, 2);
 
-        when(cartRepository.findByUserId(7))
+        when(cartRepository.findByUser_Id(7))
                 .thenReturn(Optional.of(cart));
 
         when(orderProductRepository.findByIdForUpdate(15))
@@ -216,7 +236,7 @@ class CheckoutOrderServiceTest {
         Product product = createProduct(15, 10, 12.50);
         Cart cart = createCart(7, product, 2);
 
-        when(cartRepository.findByUserId(7))
+        when(cartRepository.findByUser_Id(7))
                 .thenReturn(Optional.of(cart));
 
         when(orderProductRepository.findByIdForUpdate(15))
@@ -253,6 +273,26 @@ class CheckoutOrderServiceTest {
                 IllegalArgumentException.class,
                 () -> checkoutOrderService.execute(
                         new CheckoutOrderCommand(0)
+                )
+        );
+
+        verifyNoInteractions(
+                cartRepository,
+                orderRepository,
+                orderProductRepository,
+                orderMapper
+        );
+    }
+
+    @Test
+    void rejectsNonexistentUserBeforeReadingCartOrLockingProducts() {
+
+        when(userRepository.findById(7)).thenReturn(Optional.empty());
+
+        assertThrows(
+                UserNotFoundException.class,
+                () -> checkoutOrderService.execute(
+                        new CheckoutOrderCommand(7)
                 )
         );
 

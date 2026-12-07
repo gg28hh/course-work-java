@@ -4,6 +4,7 @@ import com.example.cw.order.OrderRepository;
 import com.example.cw.order.mapper.OrderMapper;
 import com.example.cw.order.model.Order;
 import com.example.cw.order.model.OrderDTO;
+import com.example.cw.user.model.User;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,7 +34,7 @@ class GetOrderServiceTest {
     @Test
     void returnsOrderSuccessfully() {
 
-        Order order = new Order(7);
+        Order order = new Order(createUser(7));
 
         OrderDTO dto = new OrderDTO();
         dto.setId(105);
@@ -111,5 +112,11 @@ class GetOrderServiceTest {
                 orderRepository,
                 orderMapper
         );
+    }
+
+    private User createUser(Integer id) {
+        User user = new User();
+        user.setId(id);
+        return user;
     }
 }

@@ -7,6 +7,7 @@ import com.example.cw.order.mapper.OrderMapper;
 import com.example.cw.order.model.CheckoutOrderCommand;
 import com.example.cw.order.services.CheckoutOrderService;
 import com.example.cw.product.model.Product;
+import com.example.cw.user.model.User;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -19,6 +20,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import java.util.UUID;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -62,12 +64,13 @@ class CheckoutRollbackIntegrationTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void failedCheckoutRollsBackStockAndKeepsCart() {
 
-        Integer userId = 91234572;
-
         TestScenario scenario = transactionTemplate.execute(status -> {
 
-            assertTrue(cartRepository.findByUserId(userId).isEmpty());
-            assertTrue(orderRepository.findByUserId(userId).isEmpty());
+            User user = createUser();
+            Integer userId = user.getId();
+
+            assertTrue(cartRepository.findByUser_Id(userId).isEmpty());
+            assertTrue(orderRepository.findByUser_Id(userId).isEmpty());
 
             Product firstProduct = new Product();
 
@@ -91,7 +94,7 @@ class CheckoutRollbackIntegrationTest {
 
             entityManager.persist(secondProduct);
 
-            Cart cart = new Cart(userId);
+            Cart cart = new Cart(user);
 
             entityManager.persist(cart);
 
@@ -119,7 +122,7 @@ class CheckoutRollbackIntegrationTest {
 
             assertThrows(IllegalArgumentException.class, () ->
                     checkoutOrderService.execute(
-                            new CheckoutOrderCommand(userId)
+                            new CheckoutOrderCommand(scenario.userId())
                     )
             );
 
@@ -148,7 +151,7 @@ class CheckoutRollbackIntegrationTest {
                 assertEquals(2, cartItems);
 
                 assertTrue(
-                        orderRepository.findByUserId(userId).isEmpty()
+                        orderRepository.findByUser_Id(scenario.userId()).isEmpty()
                 );
             });
 
@@ -178,12 +181,28 @@ class CheckoutRollbackIntegrationTest {
                 );
 
                 jdbcTemplate.update(
+                        "DELETE FROM users WHERE id = ?",
+                        scenario.userId()
+                );
+
+                jdbcTemplate.update(
                         "DELETE FROM product WHERE id IN (?, ?)",
                         scenario.firstProductId(),
                         scenario.secondProductId()
                 );
             });
         }
+
+    }
+
+    private User createUser() {
+        User user = new User();
+        user.setFirstName("Rollback");
+        user.setLastName("Integration");
+        user.setEmail("rollback-" + UUID.randomUUID() + "@example.test");
+        entityManager.persist(user);
+        entityManager.flush();
+        return user;
     }
 
     private record TestScenario(

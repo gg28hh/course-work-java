@@ -10,7 +10,11 @@ import com.example.cw.cart.model.CartItem;
 import com.example.cw.exceptions.ProductNotFoundException;
 import com.example.cw.product.ProductRepository;
 import com.example.cw.product.model.Product;
+import com.example.cw.exceptions.UserNotFoundException;
+import com.example.cw.user.UserRepository;
+import com.example.cw.user.model.User;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,6 +27,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,8 +45,23 @@ class AddCartItemServiceTest {
     @Mock
     private CartMapper cartMapper;
 
+    @Mock
+    private UserRepository userRepository;
+
     @InjectMocks
     private AddCartItemService addCartItemService;
+
+    @BeforeEach
+    void provideExistingUserByDefault() {
+        lenient().when(userRepository.findById(anyInt()))
+                .thenAnswer(invocation -> Optional.of(createUser(invocation.getArgument(0))));
+    }
+
+    private User createUser(Integer id) {
+        User user = new User();
+        user.setId(id);
+        return user;
+    }
 
     private Product createProduct(Integer id, Integer stock) {
         Product product = new Product();
@@ -56,13 +76,13 @@ class AddCartItemServiceTest {
     void createsCartAndAddsProduct() {
 
         Product product = createProduct(15, 5);
-        Cart cart = new Cart(7);
+        Cart cart = new Cart(createUser(7));
         CartDTO dto = new CartDTO();
 
         when(productRepository.findById(15))
                 .thenReturn(Optional.of(product));
 
-        when(cartRepository.findByUserId(7))
+        when(cartRepository.findByUser_Id(7))
                 .thenReturn(Optional.empty());
 
         when(cartRepository.save(any(Cart.class)))
@@ -92,7 +112,7 @@ class AddCartItemServiceTest {
     void increasesQuantityForExistingProduct() {
 
         Product product = createProduct(15, 10);
-        Cart cart = new Cart(7);
+        Cart cart = new Cart(createUser(7));
         CartItem existingItem = new CartItem(cart, product, 2);
 
         cart.getItems().add(existingItem);
@@ -100,7 +120,7 @@ class AddCartItemServiceTest {
         when(productRepository.findById(15))
                 .thenReturn(Optional.of(product));
 
-        when(cartRepository.findByUserId(7))
+        when(cartRepository.findByUser_Id(7))
                 .thenReturn(Optional.of(cart));
 
         when(cartItemRepository.findByCartAndProduct(cart, product))
@@ -120,13 +140,13 @@ class AddCartItemServiceTest {
     void rejectsQuantityExceedingStock() {
 
         Product product = createProduct(15, 4);
-        Cart cart = new Cart(7);
+        Cart cart = new Cart(createUser(7));
         CartItem existingItem = new CartItem(cart, product, 2);
 
         when(productRepository.findById(15))
                 .thenReturn(Optional.of(product));
 
-        when(cartRepository.findByUserId(7))
+        when(cartRepository.findByUser_Id(7))
                 .thenReturn(Optional.of(cart));
 
         when(cartItemRepository.findByCartAndProduct(cart, product))
@@ -159,6 +179,26 @@ class AddCartItemServiceTest {
         );
 
         verifyNoInteractions(
+                cartRepository,
+                cartItemRepository,
+                cartMapper
+        );
+    }
+
+    @Test
+    void rejectsNonexistentUserBeforeLookingUpProduct() {
+
+        when(userRepository.findById(7)).thenReturn(Optional.empty());
+
+        assertThrows(
+                UserNotFoundException.class,
+                () -> addCartItemService.execute(
+                        new AddCartItemCommand(7, 15, 2)
+                )
+        );
+
+        verifyNoInteractions(
+                productRepository,
                 cartRepository,
                 cartItemRepository,
                 cartMapper

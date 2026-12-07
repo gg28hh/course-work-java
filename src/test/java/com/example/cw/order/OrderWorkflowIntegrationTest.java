@@ -12,6 +12,9 @@ import com.example.cw.order.model.UpdateOrderStatusCommand;
 import com.example.cw.order.services.CheckoutOrderService;
 import com.example.cw.order.services.UpdateOrderStatusService;
 import com.example.cw.product.model.Product;
+import com.example.cw.exceptions.UserNotFoundException;
+import com.example.cw.user.UserRepository;
+import com.example.cw.user.model.User;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -27,6 +30,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -61,16 +65,20 @@ class OrderWorkflowIntegrationTest {
     @Autowired
     private OrderRepository orderRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
     @Test
     void checkoutCreatesOrderAndUpdatesStockAndCart() {
 
-        Integer userId = 91234570;
+        User user = createUser();
+        Integer userId = user.getId();
 
         Product product = createProduct(userId, 10);
 
         Integer productId = product.getId();
 
-        prepareCart(userId, product, 3);
+        prepareCart(user, product, 3);
 
         ResponseEntity<OrderDTO> response =
                 checkoutOrderService.execute(
@@ -104,7 +112,7 @@ class OrderWorkflowIntegrationTest {
 
         assertEquals(7, savedProduct.getStockQuantity());
 
-        Cart savedCart = cartRepository.findByUserId(userId)
+        Cart savedCart = cartRepository.findByUser_Id(userId)
                 .orElseThrow();
 
         assertTrue(savedCart.getItems().isEmpty());
@@ -112,6 +120,7 @@ class OrderWorkflowIntegrationTest {
         Order savedOrder = orderRepository.findById(orderId)
                 .orElseThrow();
 
+        assertEquals(userId, savedOrder.getUser().getId());
         assertEquals(OrderStatus.PENDING, savedOrder.getStatus());
         assertEquals(1, savedOrder.getItems().size());
         assertEquals(
@@ -123,13 +132,14 @@ class OrderWorkflowIntegrationTest {
     @Test
     void cancellationRestoresStockExactlyOnce() {
 
-        Integer userId = 91234571;
+        User user = createUser();
+        Integer userId = user.getId();
 
         Product product = createProduct(userId, 5);
 
         Integer productId = product.getId();
 
-        prepareCart(userId, product, 2);
+        prepareCart(user, product, 2);
 
         ResponseEntity<OrderDTO> checkoutResponse =
                 checkoutOrderService.execute(
@@ -202,6 +212,24 @@ class OrderWorkflowIntegrationTest {
         );
     }
 
+    @Test
+    void checkoutRejectsMissingUserWithoutChangingStock() {
+
+        Integer missingUserId = findMissingUserId();
+
+        Product product = createProduct(missingUserId, 5);
+        Integer originalStock = product.getStockQuantity();
+
+        assertThrows(
+                UserNotFoundException.class,
+                () -> checkoutOrderService.execute(
+                        new CheckoutOrderCommand(missingUserId)
+                )
+        );
+
+        assertEquals(originalStock, product.getStockQuantity());
+    }
+
     private Product createProduct(Integer userId, Integer stock) {
 
         Product product = new Product();
@@ -221,11 +249,11 @@ class OrderWorkflowIntegrationTest {
     }
 
     private void prepareCart(
-            Integer userId,
+            User user,
             Product product,
             Integer quantity) {
 
-        Cart cart = new Cart(userId);
+        Cart cart = new Cart(user);
 
         entityManager.persist(cart);
 
@@ -239,5 +267,23 @@ class OrderWorkflowIntegrationTest {
 
         entityManager.flush();
         entityManager.clear();
+    }
+
+    private User createUser() {
+        User user = new User();
+        user.setFirstName("Workflow");
+        user.setLastName("Integration");
+        user.setEmail("workflow-" + UUID.randomUUID() + "@example.test");
+        entityManager.persist(user);
+        entityManager.flush();
+        return user;
+    }
+
+    private Integer findMissingUserId() {
+        Integer missingUserId = Integer.MAX_VALUE;
+        while (userRepository.existsById(missingUserId)) {
+            missingUserId--;
+        }
+        return missingUserId;
     }
 }

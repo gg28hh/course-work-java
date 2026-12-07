@@ -8,6 +8,8 @@ import com.example.cw.order.services.CheckoutOrderService;
 import com.example.cw.order.services.GetOrderService;
 import com.example.cw.order.services.GetOrdersService;
 import com.example.cw.order.services.UpdateOrderStatusService;
+import com.example.cw.exceptions.GlobalExceptionHandler;
+import com.example.cw.exceptions.UserNotFoundException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,7 +58,9 @@ class OrderControllerTest {
                 updateOrderStatusService
         );
 
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     @Test
@@ -107,6 +111,19 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$[0].userId").value(1));
 
         verify(getOrdersService).execute(1);
+    }
+
+    @Test
+    void returnsNotFoundWhenOrderUserDoesNotExist() throws Exception {
+
+        when(getOrdersService.execute(999))
+                .thenThrow(new UserNotFoundException());
+
+        mockMvc.perform(get("/api/orders")
+                        .param("userId", "999"))
+                .andExpect(status().isNotFound());
+
+        verify(getOrdersService).execute(999);
     }
 
     @Test

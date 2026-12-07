@@ -10,6 +10,7 @@ import com.example.cw.order.model.OrderItem;
 import com.example.cw.order.model.OrderStatus;
 import com.example.cw.order.model.UpdateOrderStatusCommand;
 import com.example.cw.product.model.Product;
+import com.example.cw.user.model.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -356,7 +357,9 @@ class UpdateOrderStatusServiceTest {
 
     private Order findOrder(Integer id, OrderStatus status) {
 
-        Order order = new Order(1);
+        User user = new User();
+        user.setId(1);
+        Order order = new Order(user);
         order.setStatus(status);
 
         when(orderRepository.findByIdForUpdate(id))

@@ -8,8 +8,12 @@ import com.example.cw.cart.model.CartDTO;
 import com.example.cw.cart.model.CartItem;
 import com.example.cw.cart.model.RemoveCartItemCommand;
 import com.example.cw.exceptions.ProductNotFoundException;
+import com.example.cw.exceptions.UserNotFoundException;
 import com.example.cw.product.ProductRepository;
 import com.example.cw.product.model.Product;
+import com.example.cw.user.UserRepository;
+import com.example.cw.user.model.User;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,6 +25,7 @@ import org.springframework.http.ResponseEntity;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,13 +43,28 @@ class RemoveCartItemServiceTest {
     @Mock
     private CartMapper cartMapper;
 
+    @Mock
+    private UserRepository userRepository;
+
     @InjectMocks
     private RemoveCartItemService removeCartItemService;
+
+    @BeforeEach
+    void provideExistingUserByDefault() {
+        lenient().when(userRepository.findById(anyInt()))
+                .thenAnswer(invocation -> Optional.of(createUser(invocation.getArgument(0))));
+    }
+
+    private User createUser(Integer id) {
+        User user = new User();
+        user.setId(id);
+        return user;
+    }
 
     @Test
     void removesProductSuccessfully() {
 
-        Cart cart = new Cart(1);
+        Cart cart = new Cart(createUser(1));
         Product product = mock(Product.class);
         Product anotherProduct = mock(Product.class);
 
@@ -56,7 +76,7 @@ class RemoveCartItemServiceTest {
 
         CartDTO dto = new CartDTO();
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.of(cart));
 
         when(productRepository.findById(5))
@@ -85,7 +105,7 @@ class RemoveCartItemServiceTest {
     @Test
     void returnsNotFoundWhenCartDoesNotExist() {
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.empty());
 
         ResponseEntity<CartDTO> response = removeCartItemService.execute(
@@ -104,10 +124,10 @@ class RemoveCartItemServiceTest {
     @Test
     void returnsNotFoundWhenProductIsNotInCart() {
 
-        Cart cart = new Cart(1);
+        Cart cart = new Cart(createUser(1));
         Product product = mock(Product.class);
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.of(cart));
 
         when(productRepository.findById(5))
@@ -129,9 +149,9 @@ class RemoveCartItemServiceTest {
     @Test
     void rejectsNonExistingProduct() {
 
-        Cart cart = new Cart(1);
+        Cart cart = new Cart(createUser(1));
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.of(cart));
 
         when(productRepository.findById(5))
@@ -174,6 +194,25 @@ class RemoveCartItemServiceTest {
                 cartRepository,
                 cartItemRepository,
                 productRepository,
+                cartMapper
+        );
+    }
+
+    @Test
+    void rejectsNonexistentUser() {
+
+        when(userRepository.findById(1)).thenReturn(Optional.empty());
+
+        assertThrows(UserNotFoundException.class, () ->
+                removeCartItemService.execute(
+                        new RemoveCartItemCommand(1, 5)
+                )
+        );
+
+        verifyNoInteractions(
+                cartRepository,
+                productRepository,
+                cartItemRepository,
                 cartMapper
         );
     }

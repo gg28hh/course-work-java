@@ -120,6 +120,33 @@ The application defaults to `root` for `DB_USERNAME`, but the SQL above creates 
 
 Hibernate is configured with `spring.jpa.hibernate.ddl-auto=update`; when the application or tests connect, Hibernate creates or updates the entity tables. There is no separate schema initialization script or migration tool configured.
 
+### Cart and Order user relationship migration
+
+Cart and Order now reference rows in `users` through their existing `user_id` columns. A cart has a unique user ID and a foreign key to `users.id`; orders have a foreign key to `users.id` but are not unique by user. The REST API still accepts and returns numerical `userId` values. Cart and checkout operations now return HTTP `404` for an ID that does not identify a User.
+
+Before starting the updated application against an existing `cw` or `cw_test` database, inspect both databases for orphaned references. Run these read-only queries while connected to each database:
+
+```sql
+SELECT c.id, c.user_id
+FROM carts c
+LEFT JOIN users u ON u.id = c.user_id
+WHERE u.id IS NULL;
+
+SELECT o.id, o.user_id
+FROM customer_orders o
+LEFT JOIN users u ON u.id = o.user_id
+WHERE u.id IS NULL;
+
+SELECT user_id, COUNT(*) AS cart_count
+FROM carts
+GROUP BY user_id
+HAVING COUNT(*) > 1;
+```
+
+All three queries must return no rows before Hibernate can safely add the foreign keys and enforce the one-cart-per-user constraint. The cart uniqueness constraint already exists in the original mapping; the last query is a preflight check for existing data.
+
+Do not delete or reset rows to make these checks pass. If orphaned IDs are found, stop before launching the updated application, take a database backup, and resolve each ID using an approved, authoritative User mapping. Only restore or associate genuine user records; do not create placeholder users or discard orders. Confirm the affected records and migration plan before applying data changes. Hibernate's `update` setting does not repair orphaned data, and there is no migration tool in this project. Repeat the checks against `cw_test` independently; integration fixtures now create real test User rows and remove those rows only as part of their own isolated test cleanup.
+
 ### Set local credentials without committing them
 
 Set environment variables in the terminal session that will run the application or tests. Do not put real passwords in source files or commit them.
@@ -163,7 +190,9 @@ Verified on 2026-12-07:
 - `.\mvnw.cmd clean compile` succeeded and compiled all 78 main source files with Java release 17.
 - The User test command passed 14 tests with zero failures, errors, or skips.
 - The full suite passed: 128 tests reported, zero failures, zero errors, and 8 skipped. The skipped tests are database-gated; the test password was not configured.
-- No MySQL service was found and port 3306 was closed. Database initialization SQL was therefore not run, and the application could not be verified against MySQL. The Java debugger's launch attempt also failed during its own Maven build step; no HTTP runtime probes were completed.
+- MySQL status was rechecked on 2026-12-07: service `MySQL2610` is running and both `localhost:3306` and `127.0.0.1:3306` accept connections. The MySQL client is installed under `C:\Program Files\MySQL\MySQL Server 26.10\bin` but is not on PATH.
+- `DB_USERNAME`, `DB_PASSWORD`, `CART_TEST_DB_USERNAME`, and `CART_TEST_DB_PASSWORD` were unset. A passwordless local `root` connection was denied, so the presence/separation of `cw` and `cw_test` could not be verified and no SQL was run.
+- The application and HTTP endpoints have not yet been verified against MySQL. A prior Java debugger launch attempt failed during its own Maven build step; the Maven Wrapper build and tests listed above succeeded independently.
 
 ## Compile and run the application
 
@@ -324,7 +353,7 @@ Invoke-RestMethod -Method Put -Uri "http://localhost:8080/users/$($created.id)" 
 
 ## Existing Product, Cart, and Order endpoint examples
 
-The User module is not yet connected to Cart or Order. Those modules continue to accept numerical `userId` values independently; create a User first if desired, then use its numeric `id` in these examples.
+Cart and Order continue to accept numerical `userId` values, but those IDs must now identify a persisted User. Create a User first and use its numeric `id` in these examples.
 
 Create a product (its description must be at least 15 characters; successful response: HTTP `201`):
 

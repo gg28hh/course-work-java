@@ -8,8 +8,12 @@ import com.example.cw.cart.model.CartDTO;
 import com.example.cw.cart.model.CartItem;
 import com.example.cw.cart.model.UpdateCartItemCommand;
 import com.example.cw.exceptions.ProductNotFoundException;
+import com.example.cw.exceptions.UserNotFoundException;
 import com.example.cw.product.ProductRepository;
 import com.example.cw.product.model.Product;
+import com.example.cw.user.UserRepository;
+import com.example.cw.user.model.User;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,6 +25,7 @@ import org.springframework.http.ResponseEntity;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,20 +43,35 @@ class UpdateCartItemServiceTest {
     @Mock
     private CartMapper cartMapper;
 
+    @Mock
+    private UserRepository userRepository;
+
     @InjectMocks
     private UpdateCartItemService updateCartItemService;
+
+    @BeforeEach
+    void provideExistingUserByDefault() {
+        lenient().when(userRepository.findById(anyInt()))
+                .thenAnswer(invocation -> Optional.of(createUser(invocation.getArgument(0))));
+    }
+
+    private User createUser(Integer id) {
+        User user = new User();
+        user.setId(id);
+        return user;
+    }
 
     @Test
     void updatesQuantitySuccessfully() {
 
-        Cart cart = new Cart(1);
+        Cart cart = new Cart(createUser(1));
         Product product = mock(Product.class);
         CartItem item = new CartItem(cart, product, 2);
         cart.getItems().add(item);
 
         CartDTO dto = new CartDTO();
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.of(cart));
 
         when(productRepository.findById(5))
@@ -78,7 +98,7 @@ class UpdateCartItemServiceTest {
     @Test
     void returnsNotFoundWhenCartDoesNotExist() {
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.empty());
 
         ResponseEntity<CartDTO> response = updateCartItemService.execute(
@@ -93,10 +113,10 @@ class UpdateCartItemServiceTest {
     @Test
     void returnsNotFoundWhenProductIsNotInCart() {
 
-        Cart cart = new Cart(1);
+        Cart cart = new Cart(createUser(1));
         Product product = mock(Product.class);
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.of(cart));
 
         when(productRepository.findById(5))
@@ -118,11 +138,11 @@ class UpdateCartItemServiceTest {
     @Test
     void rejectsQuantityExceedingStock() {
 
-        Cart cart = new Cart(1);
+        Cart cart = new Cart(createUser(1));
         Product product = mock(Product.class);
         CartItem item = new CartItem(cart, product, 2);
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.of(cart));
 
         when(productRepository.findById(5))
@@ -165,9 +185,9 @@ class UpdateCartItemServiceTest {
     @Test
     void rejectsNonExistingProduct() {
 
-        Cart cart = new Cart(1);
+        Cart cart = new Cart(createUser(1));
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.of(cart));
 
         when(productRepository.findById(5))
@@ -180,5 +200,24 @@ class UpdateCartItemServiceTest {
         );
 
         verifyNoInteractions(cartItemRepository, cartMapper);
+    }
+
+    @Test
+    void rejectsNonexistentUser() {
+
+        when(userRepository.findById(1)).thenReturn(Optional.empty());
+
+        assertThrows(UserNotFoundException.class, () ->
+                updateCartItemService.execute(
+                        new UpdateCartItemCommand(1, 5, 3)
+                )
+        );
+
+        verifyNoInteractions(
+                cartRepository,
+                productRepository,
+                cartItemRepository,
+                cartMapper
+        );
     }
 }

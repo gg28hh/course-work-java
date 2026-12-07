@@ -8,6 +8,7 @@ import com.example.cw.order.model.CheckoutOrderCommand;
 import com.example.cw.order.model.OrderDTO;
 import com.example.cw.order.services.CheckoutOrderService;
 import com.example.cw.product.model.Product;
+import com.example.cw.user.model.User;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -31,6 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -71,16 +73,17 @@ class OrderConcurrencyIntegrationTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void onlyOneCheckoutSucceedsForLastAvailableProduct() throws Exception {
 
-        Integer firstUserId = 91234573;
-        Integer secondUserId = 91234574;
-
         TestScenario scenario = transactionTemplate.execute(status -> {
 
-            assertTrue(cartRepository.findByUserId(firstUserId).isEmpty());
-            assertTrue(cartRepository.findByUserId(secondUserId).isEmpty());
+            User firstUser = createUser();
+            User secondUser = createUser();
+            Integer firstUserId = firstUser.getId();
+            Integer secondUserId = secondUser.getId();
 
-            assertTrue(orderRepository.findByUserId(firstUserId).isEmpty());
-            assertTrue(orderRepository.findByUserId(secondUserId).isEmpty());
+            assertTrue(cartRepository.findByUser_Id(firstUserId).isEmpty());
+            assertTrue(cartRepository.findByUser_Id(secondUserId).isEmpty());
+            assertTrue(orderRepository.findByUser_Id(firstUserId).isEmpty());
+            assertTrue(orderRepository.findByUser_Id(secondUserId).isEmpty());
 
             Product product = new Product();
 
@@ -93,8 +96,8 @@ class OrderConcurrencyIntegrationTest {
 
             entityManager.persist(product);
 
-            Cart firstCart = new Cart(firstUserId);
-            Cart secondCart = new Cart(secondUserId);
+            Cart firstCart = new Cart(firstUser);
+            Cart secondCart = new Cart(secondUser);
 
             entityManager.persist(firstCart);
             entityManager.persist(secondCart);
@@ -110,6 +113,8 @@ class OrderConcurrencyIntegrationTest {
             entityManager.flush();
 
             return new TestScenario(
+                    firstUserId,
+                    secondUserId,
                     product.getId(),
                     firstCart.getId(),
                     secondCart.getId()
@@ -129,7 +134,7 @@ class OrderConcurrencyIntegrationTest {
 
                 Future<Boolean> firstCheckout = executor.submit(
                         () -> attemptCheckout(
-                                firstUserId,
+                                scenario.firstUserId(),
                                 readyLatch,
                                 startLatch
                         )
@@ -137,7 +142,7 @@ class OrderConcurrencyIntegrationTest {
 
                 Future<Boolean> secondCheckout = executor.submit(
                         () -> attemptCheckout(
-                                secondUserId,
+                                scenario.secondUserId(),
                                 readyLatch,
                                 startLatch
                         )
@@ -184,8 +189,8 @@ class OrderConcurrencyIntegrationTest {
                         "SELECT COUNT(*) FROM customer_orders " +
                                 "WHERE user_id IN (?, ?)",
                         Integer.class,
-                        firstUserId,
-                        secondUserId
+                        scenario.firstUserId(),
+                        scenario.secondUserId()
                 );
 
                 Integer remainingCartItems = jdbcTemplate.queryForObject(
@@ -209,15 +214,15 @@ class OrderConcurrencyIntegrationTest {
                         "DELETE FROM order_items WHERE order_id IN " +
                                 "(SELECT id FROM customer_orders " +
                                 "WHERE user_id IN (?, ?))",
-                        firstUserId,
-                        secondUserId
+                        scenario.firstUserId(),
+                        scenario.secondUserId()
                 );
 
                 jdbcTemplate.update(
                         "DELETE FROM customer_orders " +
                                 "WHERE user_id IN (?, ?)",
-                        firstUserId,
-                        secondUserId
+                        scenario.firstUserId(),
+                        scenario.secondUserId()
                 );
 
                 jdbcTemplate.update(
@@ -237,6 +242,12 @@ class OrderConcurrencyIntegrationTest {
                         "DELETE FROM product WHERE id = ?",
                         scenario.productId()
                 );
+
+                jdbcTemplate.update(
+                        "DELETE FROM users WHERE id IN (?, ?)",
+                        scenario.firstUserId(),
+                        scenario.secondUserId()
+                );
             });
         }
     }
@@ -245,16 +256,17 @@ class OrderConcurrencyIntegrationTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void onlyOneCheckoutSucceedsWhenTwoUsersBuyTwoLimitedProducts() throws Exception {
 
-        Integer firstUserId = 91234575;
-        Integer secondUserId = 91234576;
-
         MultiProductScenario scenario = transactionTemplate.execute(status -> {
 
-            assertTrue(cartRepository.findByUserId(firstUserId).isEmpty());
-            assertTrue(cartRepository.findByUserId(secondUserId).isEmpty());
+            User firstUser = createUser();
+            User secondUser = createUser();
+            Integer firstUserId = firstUser.getId();
+            Integer secondUserId = secondUser.getId();
 
-            assertTrue(orderRepository.findByUserId(firstUserId).isEmpty());
-            assertTrue(orderRepository.findByUserId(secondUserId).isEmpty());
+            assertTrue(cartRepository.findByUser_Id(firstUserId).isEmpty());
+            assertTrue(cartRepository.findByUser_Id(secondUserId).isEmpty());
+            assertTrue(orderRepository.findByUser_Id(firstUserId).isEmpty());
+            assertTrue(orderRepository.findByUser_Id(secondUserId).isEmpty());
 
             Product firstProduct = new Product();
 
@@ -278,8 +290,8 @@ class OrderConcurrencyIntegrationTest {
 
             entityManager.persist(secondProduct);
 
-            Cart firstCart = new Cart(firstUserId);
-            Cart secondCart = new Cart(secondUserId);
+            Cart firstCart = new Cart(firstUser);
+            Cart secondCart = new Cart(secondUser);
 
             entityManager.persist(firstCart);
             entityManager.persist(secondCart);
@@ -303,6 +315,8 @@ class OrderConcurrencyIntegrationTest {
             entityManager.flush();
 
             return new MultiProductScenario(
+                    firstUserId,
+                    secondUserId,
                     firstProduct.getId(),
                     secondProduct.getId(),
                     firstCart.getId(),
@@ -323,7 +337,7 @@ class OrderConcurrencyIntegrationTest {
 
                 Future<Boolean> firstCheckout = executor.submit(
                         () -> attemptCheckout(
-                                firstUserId,
+                                scenario.firstUserId(),
                                 readyLatch,
                                 startLatch
                         )
@@ -331,7 +345,7 @@ class OrderConcurrencyIntegrationTest {
 
                 Future<Boolean> secondCheckout = executor.submit(
                         () -> attemptCheckout(
-                                secondUserId,
+                                scenario.secondUserId(),
                                 readyLatch,
                                 startLatch
                         )
@@ -384,8 +398,8 @@ class OrderConcurrencyIntegrationTest {
                         "SELECT COUNT(*) FROM customer_orders " +
                                 "WHERE user_id IN (?, ?)",
                         Integer.class,
-                        firstUserId,
-                        secondUserId
+                        scenario.firstUserId(),
+                        scenario.secondUserId()
                 );
 
                 Integer orderItemsCount = jdbcTemplate.queryForObject(
@@ -394,8 +408,8 @@ class OrderConcurrencyIntegrationTest {
                                 "(SELECT id FROM customer_orders " +
                                 "WHERE user_id IN (?, ?))",
                         Integer.class,
-                        firstUserId,
-                        secondUserId
+                        scenario.firstUserId(),
+                        scenario.secondUserId()
                 );
 
                 Integer remainingCartItems = jdbcTemplate.queryForObject(
@@ -421,15 +435,15 @@ class OrderConcurrencyIntegrationTest {
                         "DELETE FROM order_items WHERE order_id IN " +
                                 "(SELECT id FROM customer_orders " +
                                 "WHERE user_id IN (?, ?))",
-                        firstUserId,
-                        secondUserId
+                        scenario.firstUserId(),
+                        scenario.secondUserId()
                 );
 
                 jdbcTemplate.update(
                         "DELETE FROM customer_orders " +
                                 "WHERE user_id IN (?, ?)",
-                        firstUserId,
-                        secondUserId
+                        scenario.firstUserId(),
+                        scenario.secondUserId()
                 );
 
                 jdbcTemplate.update(
@@ -449,6 +463,12 @@ class OrderConcurrencyIntegrationTest {
                         "DELETE FROM product WHERE id IN (?, ?)",
                         scenario.firstProductId(),
                         scenario.secondProductId()
+                );
+
+                jdbcTemplate.update(
+                        "DELETE FROM users WHERE id IN (?, ?)",
+                        scenario.firstUserId(),
+                        scenario.secondUserId()
                 );
             });
         }
@@ -491,7 +511,19 @@ class OrderConcurrencyIntegrationTest {
         }
     }
 
+    private User createUser() {
+        User user = new User();
+        user.setFirstName("Concurrent");
+        user.setLastName("Buyer");
+        user.setEmail("concurrent-" + UUID.randomUUID() + "@example.test");
+        entityManager.persist(user);
+        entityManager.flush();
+        return user;
+    }
+
     private record TestScenario(
+            Integer firstUserId,
+            Integer secondUserId,
             Integer productId,
             Integer firstCartId,
             Integer secondCartId
@@ -499,6 +531,8 @@ class OrderConcurrencyIntegrationTest {
     }
 
     private record MultiProductScenario(
+            Integer firstUserId,
+            Integer secondUserId,
             Integer firstProductId,
             Integer secondProductId,
             Integer firstCartId,

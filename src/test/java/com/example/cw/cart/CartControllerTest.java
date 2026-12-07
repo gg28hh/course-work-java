@@ -9,6 +9,8 @@ import com.example.cw.cart.services.ClearCartService;
 import com.example.cw.cart.services.GetCartService;
 import com.example.cw.cart.services.RemoveCartItemService;
 import com.example.cw.cart.services.UpdateCartItemService;
+import com.example.cw.exceptions.GlobalExceptionHandler;
+import com.example.cw.exceptions.UserNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,7 +59,9 @@ class CartControllerTest {
                 clearCartService
         );
 
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
     }
 
     @Test
@@ -74,6 +78,18 @@ class CartControllerTest {
                 .andExpect(jsonPath("$.userId").value(1));
 
         verify(getCartService).execute(1);
+    }
+
+    @Test
+    void returnsNotFoundWhenCartUserDoesNotExist() throws Exception {
+
+        when(getCartService.execute(999))
+                .thenThrow(new UserNotFoundException());
+
+        mockMvc.perform(get("/api/cart/999"))
+                .andExpect(status().isNotFound());
+
+        verify(getCartService).execute(999);
     }
 
     @Test

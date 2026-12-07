@@ -1,0 +1,15 @@
+[1mdiff --git a/README2.md b/README2.md[m
+[1mindex 763ee45..6334a7e 100644[m
+[1m--- a/README2.md[m
+[1m+++ b/README2.md[m
+[36m@@ -163,7 +163,9 @@[m [mVerified on 2026-12-07:[m
+ - `.\mvnw.cmd clean compile` succeeded and compiled all 78 main source files with Java release 17.[m
+ - The User test command passed 14 tests with zero failures, errors, or skips.[m
+ - The full suite passed: 128 tests reported, zero failures, zero errors, and 8 skipped. The skipped tests are database-gated; the test password was not configured.[m
+[31m-- No MySQL service was found and port 3306 was closed. Database initialization SQL was therefore not run, and the application could not be verified against MySQL. The Java debugger's launch attempt also failed during its own Maven build step; no HTTP runtime probes were completed.[m
+[32m+[m[32m- MySQL status was rechecked on 2026-12-07: service `MySQL2610` is running and both `localhost:3306` and `127.0.0.1:3306` accept connections. The MySQL client is installed under `C:\Program Files\MySQL\MySQL Server 26.10\bin` but is not on PATH.[m
+[32m+[m[32m- `DB_USERNAME`, `DB_PASSWORD`, `CART_TEST_DB_USERNAME`, and `CART_TEST_DB_PASSWORD` were unset. A passwordless local `root` connection was denied, so the presence/separation of `cw` and `cw_test` could not be verified and no SQL was run.[m
+[32m+[m[32m- The application and HTTP endpoints have not yet been verified against MySQL. A prior Java debugger launch attempt failed during its own Maven build step; the Maven Wrapper build and tests listed above succeeded independently.[m
+ [m
+ ## Compile and run the application[m
+ [m

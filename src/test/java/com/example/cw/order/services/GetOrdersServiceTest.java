@@ -4,8 +4,12 @@ import com.example.cw.order.OrderRepository;
 import com.example.cw.order.mapper.OrderMapper;
 import com.example.cw.order.model.Order;
 import com.example.cw.order.model.OrderDTO;
+import com.example.cw.exceptions.UserNotFoundException;
+import com.example.cw.user.UserRepository;
+import com.example.cw.user.model.User;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -16,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -27,14 +32,27 @@ class GetOrdersServiceTest {
     @Mock
     private OrderMapper orderMapper;
 
+    @Mock
+    private UserRepository userRepository;
+
     @InjectMocks
     private GetOrdersService getOrdersService;
+
+    @BeforeEach
+    void provideExistingUserByDefault() {
+        lenient().when(userRepository.findById(anyInt()))
+                .thenAnswer(invocation -> {
+                    User user = new User();
+                    user.setId(invocation.getArgument(0));
+                    return java.util.Optional.of(user);
+                });
+    }
 
     @Test
     void returnsAllOrdersForUser() {
 
-        Order order1 = new Order(7);
-        Order order2 = new Order(7);
+        Order order1 = new Order(createUser(7));
+        Order order2 = new Order(createUser(7));
 
         OrderDTO dto1 = new OrderDTO();
         OrderDTO dto2 = new OrderDTO();
@@ -42,7 +60,7 @@ class GetOrdersServiceTest {
         dto1.setId(101);
         dto2.setId(102);
 
-        when(orderRepository.findByUserId(7))
+        when(orderRepository.findByUser_Id(7))
                 .thenReturn(List.of(order1, order2));
 
         when(orderMapper.toDTO(order1))
@@ -65,7 +83,8 @@ class GetOrdersServiceTest {
         assertSame(dto1, response.getBody().get(0));
         assertSame(dto2, response.getBody().get(1));
 
-        verify(orderRepository).findByUserId(7);
+        verify(userRepository).findById(7);
+        verify(orderRepository).findByUser_Id(7);
         verify(orderMapper).toDTO(order1);
         verify(orderMapper).toDTO(order2);
     }
@@ -73,7 +92,7 @@ class GetOrdersServiceTest {
     @Test
     void returnsEmptyListWhenUserHasNoOrders() {
 
-        when(orderRepository.findByUserId(7))
+        when(orderRepository.findByUser_Id(7))
                 .thenReturn(List.of());
 
         ResponseEntity<List<OrderDTO>> response =
@@ -121,5 +140,24 @@ class GetOrdersServiceTest {
                 orderRepository,
                 orderMapper
         );
+    }
+
+    @Test
+    void rejectsNonexistentUser() {
+
+        when(userRepository.findById(7)).thenReturn(java.util.Optional.empty());
+
+        assertThrows(
+                UserNotFoundException.class,
+                () -> getOrdersService.execute(7)
+        );
+
+        verifyNoInteractions(orderRepository, orderMapper);
+    }
+
+    private User createUser(Integer id) {
+        User user = new User();
+        user.setId(id);
+        return user;
     }
 }

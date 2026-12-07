@@ -5,7 +5,11 @@ import com.example.cw.cart.mapper.CartMapper;
 import com.example.cw.cart.model.Cart;
 import com.example.cw.cart.model.CartDTO;
 import com.example.cw.cart.model.CartItem;
+import com.example.cw.exceptions.UserNotFoundException;
 import com.example.cw.product.model.Product;
+import com.example.cw.user.UserRepository;
+import com.example.cw.user.model.User;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -28,13 +33,28 @@ class ClearCartServiceTest {
     @Mock
     private CartMapper cartMapper;
 
+    @Mock
+    private UserRepository userRepository;
+
     @InjectMocks
     private ClearCartService clearCartService;
+
+    @BeforeEach
+    void provideExistingUserByDefault() {
+        lenient().when(userRepository.findById(anyInt()))
+                .thenAnswer(invocation -> Optional.of(createUser(invocation.getArgument(0))));
+    }
+
+    private User createUser(Integer id) {
+        User user = new User();
+        user.setId(id);
+        return user;
+    }
 
     @Test
     void clearsCartSuccessfully() {
 
-        Cart cart = new Cart(1);
+        Cart cart = new Cart(createUser(1));
 
         Product product1 = mock(Product.class);
         Product product2 = mock(Product.class);
@@ -47,7 +67,7 @@ class ClearCartServiceTest {
 
         CartDTO dto = new CartDTO();
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.of(cart));
 
         when(cartMapper.toDTO(cart))
@@ -66,10 +86,10 @@ class ClearCartServiceTest {
     @Test
     void clearsAlreadyEmptyCart() {
 
-        Cart cart = new Cart(1);
+        Cart cart = new Cart(createUser(1));
         CartDTO dto = new CartDTO();
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.of(cart));
 
         when(cartMapper.toDTO(cart))
@@ -87,7 +107,7 @@ class ClearCartServiceTest {
     @Test
     void returnsNotFoundWhenCartDoesNotExist() {
 
-        when(cartRepository.findByUserId(1))
+        when(cartRepository.findByUser_Id(1))
                 .thenReturn(Optional.empty());
 
         ResponseEntity<CartDTO> response = clearCartService.execute(1);
@@ -115,6 +135,19 @@ class ClearCartServiceTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 clearCartService.execute(null)
+        );
+
+        verifyNoInteractions(cartRepository, cartMapper);
+    }
+
+    @Test
+    void rejectsNonexistentUser() {
+
+        when(userRepository.findById(1)).thenReturn(Optional.empty());
+
+        assertThrows(
+                UserNotFoundException.class,
+                () -> clearCartService.execute(1)
         );
 
         verifyNoInteractions(cartRepository, cartMapper);
