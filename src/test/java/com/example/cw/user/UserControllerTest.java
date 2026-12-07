@@ -1,0 +1,185 @@
+package com.example.cw.user;
+
+import com.example.cw.exceptions.UserAlreadyExistsException;
+import com.example.cw.exceptions.UserNotFoundException;
+import com.example.cw.user.model.CreateUserRequest;
+import com.example.cw.user.model.UpdateUserRequest;
+import com.example.cw.user.model.UserResponse;
+import com.example.cw.user.services.UserService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(UserController.class)
+class UserControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private UserService userService;
+
+    @Test
+    void shouldCreateUserAndReturnCreatedResponse() throws Exception {
+        UserResponse response = response(1, "Ada", "Lovelace", "ada@example.com");
+        when(userService.createUser(new CreateUserRequest(
+                "Ada",
+                "Lovelace",
+                "ADA@EXAMPLE.COM"
+        ))).thenReturn(response);
+
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Ada",
+                                  "lastName": "Lovelace",
+                                  "email": " ADA@EXAMPLE.COM "
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.email").value("ada@example.com"))
+                .andExpect(jsonPath("$.createdAt").exists());
+    }
+
+    @Test
+    void shouldReturnAllUsers() throws Exception {
+        when(userService.getAllUsers()).thenReturn(List.of(
+                response(1, "Ada", "Lovelace", "ada@example.com")
+        ));
+
+        mockMvc.perform(get("/users"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].firstName").value("Ada"))
+                .andExpect(jsonPath("$[0].email").value("ada@example.com"));
+    }
+
+    @Test
+    void shouldReturnUserById() throws Exception {
+        when(userService.getUserById(1))
+                .thenReturn(response(1, "Ada", "Lovelace", "ada@example.com"));
+
+        mockMvc.perform(get("/users/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.lastName").value("Lovelace"));
+    }
+
+    @Test
+    void shouldUpdateUser() throws Exception {
+        UserResponse response = response(
+                1,
+                "Augusta",
+                "King",
+                "augusta@example.com"
+        );
+        when(userService.updateUser(
+                1,
+                new UpdateUserRequest(
+                        "Augusta",
+                        "King",
+                        "augusta@example.com"
+                )
+        )).thenReturn(response);
+
+        mockMvc.perform(put("/users/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Augusta",
+                                  "lastName": "King",
+                                  "email": "augusta@example.com"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstName").value("Augusta"))
+                .andExpect(jsonPath("$.email").value("augusta@example.com"));
+    }
+
+    @Test
+    void shouldRejectInvalidEmailAndMissingRequiredFields() throws Exception {
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Ada",
+                                  "lastName": "Lovelace",
+                                  "email": "not-an-email"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "ada@example.com"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/users/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Ada",
+                                  "lastName": "Lovelace",
+                                  "email": "not-an-email"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldMapMissingAndDuplicateUsersToExpectedStatuses() throws Exception {
+        when(userService.getUserById(404))
+                .thenThrow(new UserNotFoundException());
+        when(userService.createUser(any(CreateUserRequest.class)))
+                .thenThrow(new UserAlreadyExistsException());
+
+        mockMvc.perform(get("/users/404"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("User Not Found!"));
+
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Ada",
+                                  "lastName": "Lovelace",
+                                  "email": "ada@example.com"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message")
+                        .value("User email already exists!"));
+    }
+
+    private static UserResponse response(
+            Integer id,
+            String firstName,
+            String lastName,
+            String email
+    ) {
+        return new UserResponse(
+                id,
+                firstName,
+                lastName,
+                email,
+                LocalDateTime.of(2026, 1, 1, 12, 0)
+        );
+    }
+}
