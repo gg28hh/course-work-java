@@ -210,4 +210,38 @@ class OrderControllerTest {
 
         verifyNoInteractions(updateOrderStatusService);
     }
+
+    @Test
+    void mapsCheckoutBusinessErrorsToBadRequestEnvelope() throws Exception {
+        when(checkoutOrderService.execute(any(CheckoutOrderCommand.class)))
+                .thenThrow(new IllegalArgumentException("Cart is empty!"));
+
+        mockMvc.perform(post("/api/orders/checkout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "userId": 1
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Cart is empty!"))
+                .andExpect(jsonPath("$.path")
+                        .value("/api/orders/checkout"))
+                .andExpect(jsonPath("$.fieldErrors").isMap());
+    }
+
+    @Test
+    void rejectsNonpositiveOrderIdsBeforeCallingServices() throws Exception {
+        mockMvc.perform(get("/api/orders")
+                        .param("userId", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.userId").isArray());
+
+        mockMvc.perform(get("/api/orders/-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.orderId").isArray());
+
+        verifyNoInteractions(getOrdersService, getOrderService);
+    }
 }

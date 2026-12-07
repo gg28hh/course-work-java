@@ -9,9 +9,11 @@ import com.example.cw.user.services.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -138,9 +140,95 @@ class UserControllerTest {
                                   "email": "not-an-email"
                                 }
                                 """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message")
+                        .value("Request validation failed."))
+                .andExpect(jsonPath("$.path").value("/users/1"))
+                .andExpect(jsonPath("$.fieldErrors.email").isArray());
 
         verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldReportNestedBodyAndPathParameterValidationErrors() throws Exception {
+        mockMvc.perform(put("/users/0")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "",
+                                  "lastName": "",
+                                  "email": "invalid"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.id").isArray())
+                .andExpect(jsonPath("$.fieldErrors.firstName").isArray())
+                .andExpect(jsonPath("$.fieldErrors.lastName").isArray())
+                .andExpect(jsonPath("$.fieldErrors.email").isArray());
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldMapInvalidIdsMalformedJsonAndUnsupportedRequests() throws Exception {
+        mockMvc.perform(get("/users/0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.path").value("/users/0"));
+
+        mockMvc.perform(get("/users/not-a-number"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Parameter 'id' must be a valid Integer."));
+
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Request body is malformed or contains an unsupported value."));
+
+        mockMvc.perform(post("/users/1"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().exists("Allow"))
+                .andExpect(jsonPath("$.status").value(405));
+
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("not json"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(header().exists("Accept"))
+                .andExpect(jsonPath("$.status").value(415));
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void shouldSanitizeUnexpectedErrorsAndPreserveFrameworkClientStatuses()
+            throws Exception {
+        when(userService.getAllUsers())
+                .thenThrow(new IllegalStateException(
+                        "database password must not be exposed"));
+
+        mockMvc.perform(get("/users"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.message")
+                        .value("An unexpected error occurred."))
+                .andExpect(jsonPath("$.fieldErrors").isMap());
+
+        when(userService.getUserById(400))
+                .thenThrow(new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "sensitive framework detail"));
+
+        mockMvc.perform(get("/users/400"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message")
+                        .value("The request could not be processed."));
     }
 
     @Test

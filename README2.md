@@ -396,6 +396,64 @@ Other existing operations include:
 - `GET /api/orders/{orderId}` to retrieve an order.
 - `PATCH /api/orders/{orderId}/status` with a body such as `{"status":"CONFIRMED"}`. Valid statuses are `PENDING`, `CONFIRMED`, `SHIPPED`, `DELIVERED`, and `CANCELLED`.
 
+## API error responses
+
+Errors use a consistent JSON envelope. The existing `message` property remains
+available for compatibility; the other properties add status, request, and
+validation context.
+
+Example validation error (`400 Bad Request`):
+
+```json
+{
+  "timestamp": "2026-12-07T19:30:00Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Request validation failed.",
+  "path": "/users",
+  "fieldErrors": {
+    "email": ["must be a well-formed email address"],
+    "firstName": ["First name is required!"]
+  }
+}
+```
+
+Each `fieldErrors` value is an array because a field can fail more than one
+validation rule. Non-validation errors return an empty object for
+`fieldErrors`. For example, requesting a user ID that does not exist returns
+`404 Not Found`:
+
+```json
+{
+  "timestamp": "2026-12-07T19:30:00Z",
+  "status": 404,
+  "error": "Not Found",
+  "message": "User Not Found!",
+  "path": "/users/999",
+  "fieldErrors": {}
+}
+```
+
+The API uses these status codes for common error cases:
+
+- `400 Bad Request`: invalid fields, malformed JSON, invalid enum values,
+  invalid IDs or quantities, and missing required request parameters.
+- `404 Not Found`: requested Product, Category, User, or route does not exist.
+- `409 Conflict`: duplicate User email, duplicate Category name, or a
+  recognized database uniqueness/foreign-key conflict.
+- `405 Method Not Allowed`: HTTP method is not supported; the response
+  includes the `Allow` header.
+- `415 Unsupported Media Type`: request content type is not supported; the
+  response includes supported media types in the `Accept` header.
+- `500 Internal Server Error`: unexpected application or infrastructure
+  failure. The response message is generic; exception details are logged
+  server-side and are not returned to the client.
+
+This is an additive response-shape change: clients that read `message` can
+continue doing so. Clients may use `status`, `error`, `path`, and
+`fieldErrors` for structured handling. Do not rely on internal exception
+messages for unexpected server errors.
+
 ## Troubleshooting
 
 - **`java` is not recognized / command not found:** install JDK 17, set `JAVA_HOME` to its installation directory, and add `%JAVA_HOME%\bin` (Windows) or `$JAVA_HOME/bin` (macOS) to `PATH`. Open a new terminal and check `java -version`.

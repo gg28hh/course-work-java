@@ -1,0 +1,837 @@
+[1mdiff --git a/src/main/java/com/example/cw/cart/CartController.java b/src/main/java/com/example/cw/cart/CartController.java[m
+[1mindex a0ffe64..43a6471 100644[m
+[1m--- a/src/main/java/com/example/cw/cart/CartController.java[m
+[1m+++ b/src/main/java/com/example/cw/cart/CartController.java[m
+[36m@@ -9,6 +9,9 @@[m [mimport com.example.cw.cart.services.ClearCartService;[m
+ import com.example.cw.cart.services.GetCartService;[m
+ import com.example.cw.cart.services.RemoveCartItemService;[m
+ import com.example.cw.cart.services.UpdateCartItemService;[m
+[32m+[m[32mimport jakarta.validation.Valid;[m
+[32m+[m[32mimport jakarta.validation.constraints.NotNull;[m
+[32m+[m[32mimport jakarta.validation.constraints.Positive;[m
+ import org.springframework.http.ResponseEntity;[m
+ import org.springframework.web.bind.annotation.*;[m
+ [m
+[36m@@ -38,14 +41,14 @@[m [mpublic class CartController {[m
+ [m
+     @GetMapping("/{userId}")[m
+     public ResponseEntity<CartDTO> getCart([m
+[31m-            @PathVariable Integer userId) {[m
+[32m+[m[32m            @PathVariable @Positive Integer userId) {[m
+ [m
+         return getCartService.execute(userId);[m
+     }[m
+ [m
+     @PostMapping("/items")[m
+     public ResponseEntity<CartDTO> addItem([m
+[31m-            @RequestBody CartItemRequest request) {[m
+[32m+[m[32m            @Valid @RequestBody CartItemRequest request) {[m
+ [m
+         AddCartItemCommand command = new AddCartItemCommand([m
+                 request.userId(),[m
+[36m@@ -58,7 +61,7 @@[m [mpublic class CartController {[m
+ [m
+     @PutMapping("/items")[m
+     public ResponseEntity<CartDTO> updateItem([m
+[31m-            @RequestBody CartItemRequest request) {[m
+[32m+[m[32m            @Valid @RequestBody CartItemRequest request) {[m
+ [m
+         UpdateCartItemCommand command = new UpdateCartItemCommand([m
+                 request.userId(),[m
+[36m@@ -71,8 +74,8 @@[m [mpublic class CartController {[m
+ [m
+     @DeleteMapping("/items")[m
+     public ResponseEntity<CartDTO> removeItem([m
+[31m-            @RequestParam Integer userId,[m
+[31m-            @RequestParam Integer productId) {[m
+[32m+[m[32m            @RequestParam @Positive Integer userId,[m
+[32m+[m[32m            @RequestParam @Positive Integer productId) {[m
+ [m
+         RemoveCartItemCommand command = new RemoveCartItemCommand([m
+                 userId,[m
+[36m@@ -84,14 +87,20 @@[m [mpublic class CartController {[m
+ [m
+     @DeleteMapping("/{userId}/items")[m
+     public ResponseEntity<CartDTO> clearCart([m
+[31m-            @PathVariable Integer userId) {[m
+[32m+[m[32m            @PathVariable @Positive Integer userId) {[m
+ [m
+         return clearCartService.execute(userId);[m
+     }[m
+ [m
+     public record CartItemRequest([m
+[32m+[m[32m            @NotNull(message = "User ID is required!")[m
+[32m+[m[32m            @Positive(message = "User ID must be positive!")[m
+             Integer userId,[m
+[32m+[m[32m            @NotNull(message = "Product ID is required!")[m
+[32m+[m[32m            @Positive(message = "Product ID must be positive!")[m
+             Integer productId,[m
+[32m+[m[32m            @NotNull(message = "Quantity is required!")[m
+[32m+[m[32m            @Positive(message = "Quantity must be positive!")[m
+             Integer quantity[m
+     ) {[m
+     }[m
+[1mdiff --git a/src/main/java/com/example/cw/category/CategoryController.java b/src/main/java/com/example/cw/category/CategoryController.java[m
+[1mindex 6fe81d1..f51b1e6 100644[m
+[1m--- a/src/main/java/com/example/cw/category/CategoryController.java[m
+[1m+++ b/src/main/java/com/example/cw/category/CategoryController.java[m
+[36m@@ -5,6 +5,9 @@[m [mimport com.example.cw.category.services.*;[m
+ import org.springframework.http.ResponseEntity;[m
+ import org.springframework.web.bind.annotation.*;[m
+ import jakarta.validation.Valid;[m
+[32m+[m[32mimport jakarta.validation.constraints.Max;[m
+[32m+[m[32mimport jakarta.validation.constraints.Positive;[m
+[32m+[m[32mimport jakarta.validation.constraints.PositiveOrZero;[m
+ [m
+ import java.util.List;[m
+ [m
+[36m@@ -38,7 +41,7 @@[m [mpublic class CategoryController {[m
+ [m
+     @PutMapping("/category/{id}")[m
+     public ResponseEntity<CategoryDTO> updateCategory([m
+[31m-            @PathVariable Integer id,[m
+[32m+[m[32m            @PathVariable @Positive Integer id,[m
+             @Valid @RequestBody Category category) {[m
+ [m
+         return updateCategoryService.execute([m
+[36m@@ -49,8 +52,8 @@[m [mpublic class CategoryController {[m
+     @GetMapping("/categories")[m
+     public ResponseEntity<CategoryPageDTO> getCategories([m
+             @RequestParam(required = false) String name,[m
+[31m-            @RequestParam(defaultValue = "0") int page,[m
+[31m-            @RequestParam(defaultValue = "10") int size,[m
+[32m+[m[32m            @RequestParam(defaultValue = "0") @PositiveOrZero int page,[m
+[32m+[m[32m            @RequestParam(defaultValue = "10") @Positive @Max(100) int size,[m
+             @RequestParam(defaultValue = "id") String sortBy,[m
+             @RequestParam(defaultValue = "asc") String direction) {[m
+ [m
+[36m@@ -67,14 +70,14 @@[m [mpublic class CategoryController {[m
+ [m
+     @GetMapping("/category/{id}")[m
+     public ResponseEntity<CategoryDTO> getCategoryById([m
+[31m-            @PathVariable Integer id) {[m
+[32m+[m[32m            @PathVariable @Positive Integer id) {[m
+ [m
+         return getCategoryService.execute(id);[m
+     }[m
+ [m
+     @DeleteMapping("/category/{id}")[m
+     public ResponseEntity<Void> deleteCategory([m
+[31m-            @PathVariable Integer id) {[m
+[32m+[m[32m            @PathVariable @Positive Integer id) {[m
+ [m
+         return deleteCategoryService.execute(id);[m
+     }[m
+[1mdiff --git a/src/main/java/com/example/cw/category/model/Category.java b/src/main/java/com/example/cw/category/model/Category.java[m
+[1mindex e658de0..654258f 100644[m
+[1m--- a/src/main/java/com/example/cw/category/model/Category.java[m
+[1m+++ b/src/main/java/com/example/cw/category/model/Category.java[m
+[36m@@ -2,6 +2,7 @@[m [mpackage com.example.cw.category.model;[m
+ [m
+ import com.example.cw.product.model.Product;[m
+ import jakarta.persistence.*;[m
+[32m+[m[32mimport jakarta.validation.constraints.NotBlank;[m
+ import lombok.Getter;[m
+ import lombok.NoArgsConstructor;[m
+ import lombok.Setter;[m
+[36m@@ -20,6 +21,7 @@[m [mpublic class Category {[m
+     @GeneratedValue(strategy = GenerationType.IDENTITY)[m
+     private Integer id;[m
+ [m
+[32m+[m[32m    @NotBlank(message = "Name is required!")[m
+     @Column(nullable = false, unique = true)[m
+     private String name;[m
+ [m
+[1mdiff --git a/src/main/java/com/example/cw/exceptions/GlobalExceptionHandler.java b/src/main/java/com/example/cw/exceptions/GlobalExceptionHandler.java[m
+[1mindex 7e03be6..654fc83 100644[m
+[1m--- a/src/main/java/com/example/cw/exceptions/GlobalExceptionHandler.java[m
+[1m+++ b/src/main/java/com/example/cw/exceptions/GlobalExceptionHandler.java[m
+[36m@@ -1,103 +1,427 @@[m
+ package com.example.cw.exceptions;[m
+ [m
+ import com.example.cw.product.model.ErrorResponse;[m
+[32m+[m[32mimport jakarta.servlet.http.HttpServletRequest;[m
+[32m+[m[32mimport jakarta.validation.ConstraintViolation;[m
+ import jakarta.validation.ConstraintViolationException;[m
+[32m+[m[32mimport org.slf4j.Logger;[m
+[32m+[m[32mimport org.slf4j.LoggerFactory;[m
+[32m+[m[32mimport org.springframework.context.MessageSourceResolvable;[m
+[32m+[m[32mimport org.springframework.dao.DataIntegrityViolationException;[m
+[32m+[m[32mimport org.springframework.http.HttpHeaders;[m
+ import org.springframework.http.HttpStatus;[m
+[32m+[m[32mimport org.springframework.http.HttpStatusCode;[m
+[32m+[m[32mimport org.springframework.http.ResponseEntity;[m
+[32m+[m[32mimport org.springframework.http.converter.HttpMessageNotReadableException;[m
+[32m+[m[32mimport org.springframework.validation.FieldError;[m
+[32m+[m[32mimport org.springframework.validation.method.ParameterErrors;[m
+[32m+[m[32mimport org.springframework.validation.method.ParameterValidationResult;[m
+[32m+[m[32mimport org.springframework.web.HttpMediaTypeNotSupportedException;[m
+[32m+[m[32mimport org.springframework.web.HttpRequestMethodNotSupportedException;[m
+ import org.springframework.web.bind.MethodArgumentNotValidException;[m
+[31m-import org.springframework.web.bind.annotation.ControllerAdvice;[m
+[32m+[m[32mimport org.springframework.web.method.annotation.HandlerMethodValidationException;[m
+[32m+[m[32mimport org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;[m
+[32m+[m[32mimport org.springframework.web.bind.MissingServletRequestParameterException;[m
+ import org.springframework.web.bind.annotation.ExceptionHandler;[m
+[31m-import org.springframework.web.bind.annotation.ResponseBody;[m
+[31m-import org.springframework.web.bind.annotation.ResponseStatus;[m
+[32m+[m[32mimport org.springframework.web.bind.annotation.RestControllerAdvice;[m
+[32m+[m[32mimport org.springframework.web.servlet.NoHandlerFoundException;[m
+[32m+[m[32mimport org.springframework.web.servlet.resource.NoResourceFoundException;[m
+ [m
+[32m+[m[32mimport java.sql.SQLException;[m
+[32m+[m[32mimport java.time.Instant;[m
+[32m+[m[32mimport java.util.ArrayList;[m
+[32m+[m[32mimport java.util.List;[m
+[32m+[m[32mimport java.util.Map;[m
+[32m+[m[32mimport java.util.TreeMap;[m
+[32m+[m[32mimport java.util.stream.Collectors;[m
+ [m
+[31m-@ControllerAdvice[m
+[32m+[m[32m@RestControllerAdvice[m
+ public class GlobalExceptionHandler {[m
+ [m
+[32m+[m[32m    private static final Logger LOGGER =[m
+[32m+[m[32m            LoggerFactory.getLogger(GlobalExceptionHandler.class);[m
+[32m+[m
+     @ExceptionHandler(ProductNotFoundException.class)[m
+[31m-    @ResponseBody[m
+[31m-    @ResponseStatus(HttpStatus.NOT_FOUND)[m
+[31m-    public ErrorResponse handleProductNotFoundException([m
+[31m-            ProductNotFoundException exception) {[m
+[31m-        return new ErrorResponse(exception.getMessage());[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleProductNotFound([m
+[32m+[m[32m            ProductNotFoundException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.NOT_FOUND,[m
+[32m+[m[32m                exception.getMessage(),[m
+[32m+[m[32m                request[m
+[32m+[m[32m        );[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @ExceptionHandler(CategoryNotFoundException.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleCategoryNotFound([m
+[32m+[m[32m            CategoryNotFoundException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.NOT_FOUND,[m
+[32m+[m[32m                exception.getMessage(),[m
+[32m+[m[32m                request[m
+[32m+[m[32m        );[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @ExceptionHandler(UserNotFoundException.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleUserNotFound([m
+[32m+[m[32m            UserNotFoundException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.NOT_FOUND,[m
+[32m+[m[32m                exception.getMessage(),[m
+[32m+[m[32m                request[m
+[32m+[m[32m        );[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @ExceptionHandler({[m
+[32m+[m[32m            CategoryAlreadyExistsException.class,[m
+[32m+[m[32m            UserAlreadyExistsException.class[m
+[32m+[m[32m    })[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleAlreadyExists([m
+[32m+[m[32m            RuntimeException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.CONFLICT,[m
+[32m+[m[32m                exception.getMessage(),[m
+[32m+[m[32m                request[m
+[32m+[m[32m        );[m
+     }[m
+ [m
+     @ExceptionHandler(ProductNotValidException.class)[m
+[31m-    @ResponseBody[m
+[31m-    @ResponseStatus(HttpStatus.BAD_REQUEST)[m
+[31m-    public ErrorResponse handleProductNotValidException([m
+[31m-            ProductNotValidException exception) {[m
+[31m-        return new ErrorResponse(exception.getMessage());[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleProductNotValid([m
+[32m+[m[32m            ProductNotValidException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.BAD_REQUEST,[m
+[32m+[m[32m                exception.getMessage(),[m
+[32m+[m[32m                request[m
+[32m+[m[32m        );[m
+     }[m
+ [m
+[32m+[m[32m    @ExceptionHandler(IllegalArgumentException.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleIllegalArgument([m
+[32m+[m[32m            IllegalArgumentException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.BAD_REQUEST,[m
+[32m+[m[32m                exception.getMessage(),[m
+[32m+[m[32m                request[m
+[32m+[m[32m        );[m
+[32m+[m[32m    }[m
+ [m
+     @ExceptionHandler(MethodArgumentNotValidException.class)[m
+[31m-    @ResponseBody[m
+[31m-    @ResponseStatus(HttpStatus.BAD_REQUEST)[m
+[31m-    public ErrorResponse handleMethodArgumentNotValid([m
+[31m-            MethodArgumentNotValidException exception) {[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid([m
+[32m+[m[32m            MethodArgumentNotValidException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.BAD_REQUEST,[m
+[32m+[m[32m                "Request validation failed.",[m
+[32m+[m[32m                request,[m
+[32m+[m[32m                fieldErrors(exception.getBindingResult().getFieldErrors())[m
+[32m+[m[32m        );[m
+[32m+[m[32m    }[m
+ [m
+[31m-        String message = exception.getBindingResult()[m
+[31m-                .getFieldErrors()[m
+[31m-                .stream()[m
+[31m-                .findFirst()[m
+[31m-                .map(error -> error.getDefaultMessage())[m
+[31m-                .orElse("Invalid input!");[m
+[32m+[m[32m    @ExceptionHandler(HandlerMethodValidationException.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleHandlerMethodValidation([m
+[32m+[m[32m            HandlerMethodValidationException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        if (exception.isForReturnValue()) {[m
+[32m+[m[32m            LOGGER.error([m
+[32m+[m[32m                    "Controller return value validation failed for request path {}",[m
+[32m+[m[32m                    request.getRequestURI(),[m
+[32m+[m[32m                    exception[m
+[32m+[m[32m            );[m
+[32m+[m[32m            return internalServerError(request);[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        Map<String, List<String>> errors = new TreeMap<>();[m
+[32m+[m[32m        exception.getParameterValidationResults().forEach(result -> {[m
+[32m+[m[32m            String parameterName =[m
+[32m+[m[32m                    result.getMethodParameter().getParameterName();[m
+[32m+[m[32m            if (parameterName == null) {[m
+[32m+[m[32m                parameterName = "request";[m
+[32m+[m[32m            }[m
+ [m
+[31m-        return new ErrorResponse(message);[m
+[32m+[m[32m            if (result instanceof ParameterErrors parameterErrors) {[m
+[32m+[m[32m                fieldErrors(parameterErrors.getFieldErrors()).forEach([m
+[32m+[m[32m                        (field, messages) -> errors[m
+[32m+[m[32m                                .computeIfAbsent(field, ignored -> new ArrayList<>())[m
+[32m+[m[32m                                .addAll(messages)[m
+[32m+[m[32m                );[m
+[32m+[m[32m                List<String> globalMessages =[m
+[32m+[m[32m                        parameterErrors.getGlobalErrors().stream()[m
+[32m+[m[32m                                .map(this::defaultMessage)[m
+[32m+[m[32m                                .toList();[m
+[32m+[m[32m                if (!globalMessages.isEmpty()) {[m
+[32m+[m[32m                    errors.computeIfAbsent([m
+[32m+[m[32m                                    parameterName,[m
+[32m+[m[32m                                    ignored -> new ArrayList<>())[m
+[32m+[m[32m                            .addAll(globalMessages);[m
+[32m+[m[32m                }[m
+[32m+[m[32m            } else {[m
+[32m+[m[32m                List<String> messages = result.getResolvableErrors().stream()[m
+[32m+[m[32m                        .map(this::defaultMessage)[m
+[32m+[m[32m                        .toList();[m
+[32m+[m[32m                errors.computeIfAbsent([m
+[32m+[m[32m                                parameterName,[m
+[32m+[m[32m                                ignored -> new ArrayList<>())[m
+[32m+[m[32m                        .addAll(messages);[m
+[32m+[m[32m            }[m
+[32m+[m[32m        });[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.BAD_REQUEST,[m
+[32m+[m[32m                "Request validation failed.",[m
+[32m+[m[32m                request,[m
+[32m+[m[32m                errors[m
+[32m+[m[32m        );[m
+     }[m
+ [m
+     @ExceptionHandler(ConstraintViolationException.class)[m
+[31m-    @ResponseBody[m
+[31m-    @ResponseStatus(HttpStatus.BAD_REQUEST)[m
+[31m-    public ErrorResponse handleConstraintViolation([m
+[31m-            ConstraintViolationException exception) {[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleConstraintViolation([m
+[32m+[m[32m            ConstraintViolationException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        Map<String, List<String>> errors = exception.getConstraintViolations()[m
+[32m+[m[32m                .stream()[m
+[32m+[m[32m                .collect(Collectors.groupingBy([m
+[32m+[m[32m                        violation -> fieldName(violation),[m
+[32m+[m[32m                        TreeMap::new,[m
+[32m+[m[32m                        Collectors.mapping([m
+[32m+[m[32m                                ConstraintViolation::getMessage,[m
+[32m+[m[32m                                Collectors.toList()[m
+[32m+[m[32m                        )[m
+[32m+[m[32m                ));[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.BAD_REQUEST,[m
+[32m+[m[32m                "Request validation failed.",[m
+[32m+[m[32m                request,[m
+[32m+[m[32m                errors[m
+[32m+[m[32m        );[m
+[32m+[m[32m    }[m
+ [m
+[31m-        return new ErrorResponse([m
+[31m-                exception.getConstraintViolations()[m
+[31m-                        .iterator()[m
+[31m-                        .next()[m
+[31m-                        .getMessage()[m
+[32m+[m[32m    @ExceptionHandler(MethodArgumentTypeMismatchException.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleTypeMismatch([m
+[32m+[m[32m            MethodArgumentTypeMismatchException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        String expectedType = exception.getRequiredType() == null[m
+[32m+[m[32m                ? "the required type"[m
+[32m+[m[32m                : exception.getRequiredType().getSimpleName();[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.BAD_REQUEST,[m
+[32m+[m[32m                "Parameter '" + exception.getName()[m
+[32m+[m[32m                        + "' must be a valid " + expectedType + ".",[m
+[32m+[m[32m                request[m
+         );[m
+     }[m
+ [m
+[31m-    @ExceptionHandler(CategoryNotFoundException.class)[m
+[31m-    @ResponseBody[m
+[31m-    @ResponseStatus(HttpStatus.NOT_FOUND)[m
+[31m-    public ErrorResponse handleCategoryNotFound([m
+[31m-            CategoryNotFoundException exception) {[m
+[31m-        return new ErrorResponse(exception.getMessage());[m
+[32m+[m[32m    @ExceptionHandler(MissingServletRequestParameterException.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleMissingRequestParameter([m
+[32m+[m[32m            MissingServletRequestParameterException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.BAD_REQUEST,[m
+[32m+[m[32m                "Required request parameter '"[m
+[32m+[m[32m                        + exception.getParameterName() + "' is missing.",[m
+[32m+[m[32m                request[m
+[32m+[m[32m        );[m
+     }[m
+ [m
+[31m-    @ExceptionHandler(CategoryAlreadyExistsException.class)[m
+[31m-    @ResponseBody[m
+[31m-    @ResponseStatus(HttpStatus.CONFLICT)[m
+[31m-    public ErrorResponse handleCategoryAlreadyExists([m
+[31m-            CategoryAlreadyExistsException exception) {[m
+[31m-        return new ErrorResponse(exception.getMessage());[m
+[32m+[m[32m    @ExceptionHandler(HttpMessageNotReadableException.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleUnreadableMessage([m
+[32m+[m[32m            HttpMessageNotReadableException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.BAD_REQUEST,[m
+[32m+[m[32m                "Request body is malformed or contains an unsupported value.",[m
+[32m+[m[32m                request[m
+[32m+[m[32m        );[m
+     }[m
+ [m
+[31m-    @ExceptionHandler(UserNotFoundException.class)[m
+[31m-    @ResponseBody[m
+[31m-    @ResponseStatus(HttpStatus.NOT_FOUND)[m
+[31m-    public ErrorResponse handleUserNotFound([m
+[31m-            UserNotFoundException exception) {[m
+[31m-        return new ErrorResponse(exception.getMessage());[m
+[32m+[m[32m    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleMethodNotSupported([m
+[32m+[m[32m            HttpRequestMethodNotSupportedException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        HttpHeaders headers = new HttpHeaders();[m
+[32m+[m[32m        if (exception.getSupportedHttpMethods() != null) {[m
+[32m+[m[32m            headers.setAllow(exception.getSupportedHttpMethods());[m
+[32m+[m[32m        }[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.METHOD_NOT_ALLOWED,[m
+[32m+[m[32m                "HTTP method is not supported for this endpoint.",[m
+[32m+[m[32m                request,[m
+[32m+[m[32m                Map.of(),[m
+[32m+[m[32m                headers[m
+[32m+[m[32m        );[m
+     }[m
+ [m
+[31m-    @ExceptionHandler(UserAlreadyExistsException.class)[m
+[31m-    @ResponseBody[m
+[31m-    @ResponseStatus(HttpStatus.CONFLICT)[m
+[31m-    public ErrorResponse handleUserAlreadyExists([m
+[31m-            UserAlreadyExistsException exception) {[m
+[31m-        return new ErrorResponse(exception.getMessage());[m
+[32m+[m[32m    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleMediaTypeNotSupported([m
+[32m+[m[32m            HttpMediaTypeNotSupportedException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        HttpHeaders headers = new HttpHeaders();[m
+[32m+[m[32m        headers.setAccept(exception.getSupportedMediaTypes());[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.UNSUPPORTED_MEDIA_TYPE,[m
+[32m+[m[32m                "Content type is not supported for this endpoint.",[m
+[32m+[m[32m                request,[m
+[32m+[m[32m                Map.of(),[m
+[32m+[m[32m                headers[m
+[32m+[m[32m        );[m
+     }[m
+ [m
+[31m-    @ExceptionHandler(IllegalArgumentException.class)[m
+[31m-    @ResponseBody[m
+[31m-    @ResponseStatus(HttpStatus.BAD_REQUEST)[m
+[31m-    public ErrorResponse handleIllegalArgument([m
+[31m-            IllegalArgumentException exception) {[m
+[32m+[m[32m    @ExceptionHandler({[m
+[32m+[m[32m            NoHandlerFoundException.class,[m
+[32m+[m[32m            NoResourceFoundException.class[m
+[32m+[m[32m    })[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleRouteNotFound([m
+[32m+[m[32m            Exception exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.NOT_FOUND,[m
+[32m+[m[32m                "The requested resource was not found.",[m
+[32m+[m[32m                request[m
+[32m+[m[32m        );[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @ExceptionHandler(DataIntegrityViolationException.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation([m
+[32m+[m[32m            DataIntegrityViolationException exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        if (isRecognizedConflict(exception)) {[m
+[32m+[m[32m            LOGGER.warn([m
+[32m+[m[32m                    "Database constraint conflict for request path {}",[m
+[32m+[m[32m                    request.getRequestURI()[m
+[32m+[m[32m            );[m
+[32m+[m[32m            return response([m
+[32m+[m[32m                    HttpStatus.CONFLICT,[m
+[32m+[m[32m                    "The request conflicts with existing data.",[m
+[32m+[m[32m                    request[m
+[32m+[m[32m            );[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        LOGGER.error([m
+[32m+[m[32m                "Unexpected data integrity failure for request path {}",[m
+[32m+[m[32m                request.getRequestURI(),[m
+[32m+[m[32m                exception[m
+[32m+[m[32m        );[m
+[32m+[m[32m        return internalServerError(request);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @ExceptionHandler(Exception.class)[m
+[32m+[m[32m    public ResponseEntity<ErrorResponse> handleUnexpectedException([m
+[32m+[m[32m            Exception exception,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        if (exception instanceof org.springframework.web.ErrorResponse springError) {[m
+[32m+[m[32m            HttpStatusCode status = springError.getStatusCode();[m
+[32m+[m[32m            String message = status.is4xxClientError()[m
+[32m+[m[32m                    ? "The request could not be processed."[m
+[32m+[m[32m                    : "An unexpected error occurred.";[m
+[32m+[m[32m            return response([m
+[32m+[m[32m                    status,[m
+[32m+[m[32m                    message,[m
+[32m+[m[32m                    request,[m
+[32m+[m[32m                    Map.of(),[m
+[32m+[m[32m                    springError.getHeaders()[m
+[32m+[m[32m            );[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        LOGGER.error([m
+[32m+[m[32m                "Unhandled exception for request path {}",[m
+[32m+[m[32m                request.getRequestURI(),[m
+[32m+[m[32m                exception[m
+[32m+[m[32m        );[m
+[32m+[m[32m        return internalServerError(request);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private ResponseEntity<ErrorResponse> response([m
+[32m+[m[32m            HttpStatusCode status,[m
+[32m+[m[32m            String message,[m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response(status, message, request, Map.of(), new HttpHeaders());[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private ResponseEntity<ErrorResponse> response([m
+[32m+[m[32m            HttpStatusCode status,[m
+[32m+[m[32m            String message,[m
+[32m+[m[32m            HttpServletRequest request,[m
+[32m+[m[32m            Map<String, List<String>> fieldErrors) {[m
+[32m+[m[32m        return response(status, message, request, fieldErrors, new HttpHeaders());[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private ResponseEntity<ErrorResponse> response([m
+[32m+[m[32m            HttpStatusCode status,[m
+[32m+[m[32m            String message,[m
+[32m+[m[32m            HttpServletRequest request,[m
+[32m+[m[32m            Map<String, List<String>> fieldErrors,[m
+[32m+[m[32m            HttpHeaders headers) {[m
+[32m+[m[32m        HttpStatus resolvedStatus = HttpStatus.resolve(status.value());[m
+[32m+[m[32m        ErrorResponse body = new ErrorResponse([m
+[32m+[m[32m                Instant.now(),[m
+[32m+[m[32m                status.value(),[m
+[32m+[m[32m                resolvedStatus == null[m
+[32m+[m[32m                        ? "HTTP Error"[m
+[32m+[m[32m                        : resolvedStatus.getReasonPhrase(),[m
+[32m+[m[32m                message,[m
+[32m+[m[32m                request.getRequestURI(),[m
+[32m+[m[32m                fieldErrors[m
+[32m+[m[32m        );[m
+[32m+[m[32m        return ResponseEntity.status(status)[m
+[32m+[m[32m                .headers(headers)[m
+[32m+[m[32m                .body(body);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private ResponseEntity<ErrorResponse> internalServerError([m
+[32m+[m[32m            HttpServletRequest request) {[m
+[32m+[m[32m        return response([m
+[32m+[m[32m                HttpStatus.INTERNAL_SERVER_ERROR,[m
+[32m+[m[32m                "An unexpected error occurred.",[m
+[32m+[m[32m                request[m
+[32m+[m[32m        );[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private Map<String, List<String>> fieldErrors(List<FieldError> errors) {[m
+[32m+[m[32m        return errors.stream()[m
+[32m+[m[32m                .collect(Collectors.groupingBy([m
+[32m+[m[32m                        FieldError::getField,[m
+[32m+[m[32m                        TreeMap::new,[m
+[32m+[m[32m                        Collectors.mapping([m
+[32m+[m[32m                                error -> error.getDefaultMessage() == null[m
+[32m+[m[32m                                        ? "Invalid value."[m
+[32m+[m[32m                                        : error.getDefaultMessage(),[m
+[32m+[m[32m                                Collectors.toList()[m
+[32m+[m[32m                        )[m
+[32m+[m[32m                ));[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private String defaultMessage(MessageSourceResolvable error) {[m
+[32m+[m[32m        String message = error.getDefaultMessage();[m
+[32m+[m[32m        return message == null ? "Invalid value." : message;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    private String fieldName(ConstraintViolation<?> violation) {[m
+[32m+[m[32m        String propertyPath = violation.getPropertyPath().toString();[m
+[32m+[m[32m        int separator = propertyPath.lastIndexOf('.');[m
+[32m+[m[32m        return separator < 0[m
+[32m+[m[32m                ? propertyPath[m
+[32m+[m[32m                : propertyPath.substring(separator + 1);[m
+[32m+[m[32m    }[m
+ [m
+[31m-        return new ErrorResponse(exception.getMessage());[m
+[32m+[m[32m    private boolean isRecognizedConflict(Throwable exception) {[m
+[32m+[m[32m        for (Throwable cause = exception;[m
+[32m+[m[32m             cause != null;[m
+[32m+[m[32m             cause = cause.getCause()) {[m
+[32m+[m[32m            if (cause instanceof SQLException sqlException) {[m
+[32m+[m[32m                int errorCode = sqlException.getErrorCode();[m
+[32m+[m[32m                String sqlState = sqlException.getSQLState();[m
+[32m+[m[32m                if (errorCode == 1062[m
+[32m+[m[32m                        || errorCode == 1451[m
+[32m+[m[32m                        || errorCode == 1452[m
+[32m+[m[32m                        || "23505".equals(sqlState)[m
+[32m+[m[32m                        || "23503".equals(sqlState)) {[m
+[32m+[m[32m                    return true;[m
+[32m+[m[32m                }[m
+[32m+[m[32m            }[m
+[32m+[m[32m        }[m
+[32m+[m[32m        return false;[m
+     }[m
+ }[m
+[1mdiff --git a/src/main/java/com/example/cw/order/OrderController.java b/src/main/java/com/example/cw/order/OrderController.java[m
+[1mindex ff751e5..be9b4b4 100644[m
+[1m--- a/src/main/java/com/example/cw/order/OrderController.java[m
+[1m+++ b/src/main/java/com/example/cw/order/OrderController.java[m
+[36m@@ -9,6 +9,9 @@[m [mimport com.example.cw.order.services.GetOrderService;[m
+ import com.example.cw.order.services.GetOrdersService;[m
+ import com.example.cw.order.services.UpdateOrderStatusService;[m
+ [m
+[32m+[m[32mimport jakarta.validation.Valid;[m
+[32m+[m[32mimport jakarta.validation.constraints.NotNull;[m
+[32m+[m[32mimport jakarta.validation.constraints.Positive;[m
+ import org.springframework.http.ResponseEntity;[m
+ import org.springframework.web.bind.annotation.*;[m
+ [m
+[36m@@ -37,7 +40,7 @@[m [mpublic class OrderController {[m
+ [m
+     @PostMapping("/checkout")[m
+     public ResponseEntity<OrderDTO> checkout([m
+[31m-            @RequestBody CheckoutRequest request) {[m
+[32m+[m[32m            @Valid @RequestBody CheckoutRequest request) {[m
+ [m
+         CheckoutOrderCommand command = new CheckoutOrderCommand([m
+                 request.userId()[m
+[36m@@ -48,22 +51,22 @@[m [mpublic class OrderController {[m
+ [m
+     @GetMapping[m
+     public ResponseEntity<List<OrderDTO>> getOrders([m
+[31m-            @RequestParam Integer userId) {[m
+[32m+[m[32m            @RequestParam @Positive Integer userId) {[m
+ [m
+         return getOrdersService.execute(userId);[m
+     }[m
+ [m
+     @GetMapping("/{orderId}")[m
+     public ResponseEntity<OrderDTO> getOrder([m
+[31m-            @PathVariable Integer orderId) {[m
+[32m+[m[32m            @PathVariable @Positive Integer orderId) {[m
+ [m
+         return getOrderService.execute(orderId);[m
+     }[m
+ [m
+     @PatchMapping("/{orderId}/status")[m
+     public ResponseEntity<OrderDTO> updateStatus([m
+[31m-            @PathVariable Integer orderId,[m
+[31m-            @RequestBody UpdateOrderStatusRequest request) {[m
+[32m+[m[32m            @PathVariable @Positive Integer orderId,[m
+[32m+[m[32m            @Valid @RequestBody UpdateOrderStatusRequest request) {[m
+ [m
+         UpdateOrderStatusCommand command =[m
+                 new UpdateOrderStatusCommand([m
+[36m@@ -75,11 +78,14 @@[m [mpublic class OrderController {[m
+     }[m
+ [m
+     public record CheckoutRequest([m
+[32m+[m[32m            @NotNull(message = "User ID is required!")[m
+[32m+[m[32m            @Positive(message = "User ID must be positive!")[m
+             Integer userId[m
+     ) {[m
+     }[m
+ [m
+     public record UpdateOrderStatusRequest([m
+[32m+[m[32m            @NotNull(message = "Order status is required!")[m
+             OrderStatus status[m
+     ) {[m
+     }[m
+[1mdiff --git a/src/main/java/com/example/cw/product/ProductController.java b/src/main/java/com/example/cw/product/ProductController.java[m
+[1mindex 1e87129..444eb00 100644[m
+[1m--- a/src/main/java/com/example/cw/product/ProductController.java[m
+[1m+++ b/src/main/java/com/example/cw/product/ProductController.java[m
+[36m@@ -5,6 +5,9 @@[m [mimport com.example.cw.product.services.*;[m
+ import org.springframework.http.ResponseEntity;[m
+ import org.springframework.web.bind.annotation.*;[m
+ import jakarta.validation.Valid;[m
+[32m+[m[32mimport jakarta.validation.constraints.Max;[m[41m[m
+[32m+[m[32mimport jakarta.validation.constraints.Positive;[m[41m[m
+[32m+[m[32mimport jakarta.validation.constraints.PositiveOrZero;[m[41m[m
+ [m
+ @RestController[m
+ public class ProductController {[m
+[36m@@ -38,7 +41,7 @@[m [mpublic class ProductController {[m
+ [m
+     @PutMapping("/product/{id}")[m
+     public ResponseEntity<ProductDTO> updateProduct([m
+[31m-            @PathVariable Integer id,[m
+[32m+[m[32m            @PathVariable @Positive Integer id,[m[41m[m
+             @Valid @RequestBody Product product) {[m
+ [m
+         return updateProductService.execute([m
+[36m@@ -49,12 +52,12 @@[m [mpublic class ProductController {[m
+     @GetMapping("/products")[m
+     public ResponseEntity<ProductPageDTO> getProducts([m
+             @RequestParam(required = false) String name,[m
+[31m-            @RequestParam(required = false) Integer categoryId,[m
+[31m-            @RequestParam(required = false) Double minPrice,[m
+[31m-            @RequestParam(required = false) Double maxPrice,[m
+[32m+[m[32m            @RequestParam(required = false) @Positive Integer categoryId,[m[41m[m
+[32m+[m[32m            @RequestParam(required = false) @PositiveOrZero Double minPrice,[m[41m[m
+[32m+[m[32m            @RequestParam(required = false) @PositiveOrZero Double maxPrice,[m[41m[m
+             @RequestParam(required = false) Boolean inStock,[m
+[31m-            @RequestParam(defaultValue = "0") int page,[m
+[31m-            @RequestParam(defaultValue = "10") int size,[m
+[32m+[m[32m            @RequestParam(defaultValue = "0") @PositiveOrZero int page,[m[41m[m
+[32m+[m[32m            @RequestParam(defaultValue = "10") @Positive @Max(100) int size,[m[41m[m
+             @RequestParam(defaultValue = "id") String sortBy,[m
+             @RequestParam(defaultValue = "asc") String direction) {[m
+ [m
+[36m@@ -75,14 +78,14 @@[m [mpublic class ProductController {[m
+ [m
+     @GetMapping("/product/{id}")[m
+     public ResponseEntity<ProductDTO> getProductById([m
+[31m-            @PathVariable Integer id) {[m
+[32m+[m[32m            @PathVariable @Positive Integer id) {[m[41m[m
+ [m
+         return getProductService.execute(id);[m
+     }[m
+ [m
+     @DeleteMapping("/product/{id}")[m
+     public ResponseEntity<Void> deleteProduct([m
+[31m-            @PathVariable Integer id) {[m
+[32m+[m[32m            @PathVariable @Positive Integer id) {[m[41m[m
+ [m
+         return deleteProductService.execute(id);[m
+     }[m
+[1mdiff --git a/src/main/java/com/example/cw/product/model/ErrorResponse.java b/src/main/java/com/example/cw/product/model/ErrorResponse.java[m
+[1mindex 327fc19..9345aab 100644[m
+[1m--- a/src/main/java/com/example/cw/product/model/ErrorResponse.java[m
+[1m+++ b/src/main/java/com/example/cw/product/model/ErrorResponse.java[m
+[36m@@ -2,11 +2,37 @@[m [mpackage com.example.cw.product.model;[m
+ [m
+ import lombok.Getter;[m
+ [m
+[32m+[m[32mimport java.time.Instant;[m
+[32m+[m[32mimport java.util.Collections;[m
+[32m+[m[32mimport java.util.List;[m
+[32m+[m[32mimport java.util.Map;[m
+[32m+[m[32mimport java.util.TreeMap;[m
+[32m+[m
+ @Getter[m
+ public class ErrorResponse {[m
+[31m-    private String message;[m
+[32m+[m[32m    private final Instant timestamp;[m
+[32m+[m[32m    private final int status;[m
+[32m+[m[32m    private final String error;[m
+[32m+[m[32m    private final String message;[m
+[32m+[m[32m    private final String path;[m
+[32m+[m[32m    private final Map<String, List<String>> fieldErrors;[m
+ [m
+[31m-    public ErrorResponse(String message) {[m
+[32m+[m[32m    public ErrorResponse([m
+[32m+[m[32m            Instant timestamp,[m
+[32m+[m[32m            int status,[m
+[32m+[m[32m            String error,[m
+[32m+[m[32m            String message,[m
+[32m+[m[32m            String path,[m
+[32m+[m[32m            Map<String, List<String>> fieldErrors[m
+[32m+[m[32m    ) {[m
+[32m+[m[32m        this.timestamp = timestamp;[m
+[32m+[m[32m        this.status = status;[m
+[32m+[m[32m        this.error = error;[m
+         this.message = message;[m
+[32m+[m[32m        this.path = path;[m
+[32m+[m[32m        Map<String, List<String>> copiedErrors = new TreeMap<>();[m
+[32m+[m[32m        fieldErrors.forEach((field, messages) ->[m
+[32m+[m[32m                copiedErrors.put(field, List.copyOf(messages)));[m
+[32m+[m[32m        this.fieldErrors = Collections.unmodifiableMap(copiedErrors);[m
+     }[m
+ }[m
+[1mdiff --git a/src/main/java/com/example/cw/user/UserController.java b/src/main/java/com/example/cw/user/UserController.java[m
+[1mindex 4d9a5f1..0cef7ef 100644[m
+[1m--- a/src/main/java/com/example/cw/user/UserController.java[m
+[1m+++ b/src/main/java/com/example/cw/user/UserController.java[m
+[36m@@ -5,6 +5,7 @@[m [mimport com.example.cw.user.model.UpdateUserRequest;[m
+ import com.example.cw.user.model.UserResponse;[m
+ import com.example.cw.user.services.UserService;[m
+ import jakarta.validation.Valid;[m
+[32m+[m[32mimport jakarta.validation.constraints.Positive;[m
+ import org.springframework.http.HttpStatus;[m
+ import org.springframework.http.ResponseEntity;[m
+ import org.springframework.web.bind.annotation.GetMapping;[m
+[36m@@ -34,7 +35,7 @@[m [mpublic class UserController {[m
+ [m
+     @GetMapping("/{id}")[m
+     public ResponseEntity<UserResponse> getUserById([m
+[31m-            @PathVariable Integer id[m
+[32m+[m[32m            @PathVariable @Positive Integer id[m
+     ) {[m
+         return ResponseEntity.ok(userService.getUserById(id));[m
+     }[m
+[36m@@ -50,7 +51,7 @@[m [mpublic class UserController {[m
+ [m
+     @PutMapping("/{id}")[m
+     public ResponseEntity<UserResponse> updateUser([m
+[31m-            @PathVariable Integer id,[m
+[32m+[m[32m            @PathVariable @Positive Integer id,[m
+             @Valid @RequestBody UpdateUserRequest request[m
+     ) {[m
+         return ResponseEntity.ok(userService.updateUser(id, request));[m

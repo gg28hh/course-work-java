@@ -183,8 +183,30 @@ class CartControllerTest {
 
         mockMvc.perform(delete("/api/cart/items")
                         .param("userId", "1"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message")
+                        .value("Required request parameter 'productId' is missing."))
+                .andExpect(jsonPath("$.fieldErrors").isMap());
 
         verifyNoInteractions(removeCartItemService);
+    }
+
+    @Test
+    void rejectsNonpositiveCartItemQuantitiesWithFieldErrors() throws Exception {
+        mockMvc.perform(post("/api/cart/items")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "userId": 1,
+                                  "productId": 5,
+                                  "quantity": 0
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.fieldErrors.quantity").isArray());
+
+        verifyNoInteractions(addCartItemService);
     }
 }

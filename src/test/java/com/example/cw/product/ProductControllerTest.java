@@ -3,6 +3,7 @@ package com.example.cw.product;
 import com.example.cw.product.model.Product;
 import com.example.cw.product.model.ProductDTO;
 import com.example.cw.product.services.*;
+import com.example.cw.exceptions.ProductNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -119,5 +120,18 @@ class ProductControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(deleteProductService).execute(1);
+    }
+
+    @Test
+    void shouldReturnStructuredNotFoundForMissingProduct() throws Exception {
+        when(getProductService.execute(404))
+                .thenThrow(new ProductNotFoundException());
+
+        mockMvc.perform(get("/product/404"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Product Not Found!"))
+                .andExpect(jsonPath("$.path").value("/product/404"))
+                .andExpect(jsonPath("$.fieldErrors").isMap());
     }
 }

@@ -3,6 +3,8 @@ package com.example.cw.category;
 import com.example.cw.category.model.Category;
 import com.example.cw.category.model.CategoryDTO;
 import com.example.cw.category.services.*;
+import com.example.cw.exceptions.CategoryNotFoundException;
+import com.example.cw.exceptions.ErrorMessages;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -100,5 +102,36 @@ class CategoryControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(deleteCategoryService).execute(1);
+    }
+
+    @Test
+    void shouldRejectBlankCategoryNameWithFieldErrors() throws Exception {
+        mockMvc.perform(post("/category")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": " ",
+                                  "description": "Empty category name"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.fieldErrors.name").isArray());
+
+        verifyNoInteractions(createCategoryService);
+    }
+
+    @Test
+    void shouldReturnStructuredNotFoundForMissingCategory() throws Exception {
+        when(getCategoryService.execute(404))
+                .thenThrow(new CategoryNotFoundException(
+                        ErrorMessages.CATEGORY_NOT_FOUND));
+
+        mockMvc.perform(get("/category/404"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Category Not Found!"))
+                .andExpect(jsonPath("$.path").value("/category/404"))
+                .andExpect(jsonPath("$.fieldErrors").isMap());
     }
 }
