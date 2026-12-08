@@ -1,5 +1,10 @@
 # Course Work Java: Local Setup Guide
 
+> **Final-review note:** The verification details further below are historical
+> workstation snapshots, not results from the current final-review run. See
+> [Testing and verification status](docs/testing.md) for the latest attempted
+> checks and known blockers.
+
 This guide describes the existing Spring Boot and MySQL application. Run all commands from the repository root, the directory containing `pom.xml`.
 
 ## Required software
@@ -23,16 +28,12 @@ The Java version must be 17 or newer. The wrapper downloads Maven 3.9.9 on first
 
 ### Configure Java in Windows PowerShell
 
-The machine used for this task has JDK 25.0.5 here:
+Set `JAVA_HOME` to the JDK installation root and prepend its `bin` directory
+to `PATH` for the current PowerShell session (replace the example path with
+the JDK installation path on your machine):
 
 ```powershell
-C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot
-```
-
-Set `JAVA_HOME` and prepend its `bin` directory to `PATH` for the current PowerShell session (replace the path if the JDK is installed elsewhere):
-
-```powershell
-$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot"
+$env:JAVA_HOME = "C:\Path\To\jdk-17"
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 java -version
 javac -version
@@ -41,7 +42,7 @@ javac -version
 To make the same settings persistent for the current Windows user, run:
 
 ```powershell
-$jdk = "C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot"
+$jdk = "C:\Path\To\jdk-17"
 $javaBin = Join-Path $jdk "bin"
 [Environment]::SetEnvironmentVariable("JAVA_HOME", $jdk, "User")
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -181,7 +182,11 @@ export CART_TEST_DB_PASSWORD='replace-with-a-local-test-password'
 
 `DB_USERNAME` defaults to `root`, but `DB_PASSWORD` has no default and must be set. The test username defaults to `cw_cart_test`, while the test password must be set for database-backed tests. The test context-load and MySQL integration test classes are skipped when `CART_TEST_DB_PASSWORD` is not set.
 
-## Verification status for this workstation
+## Historical verification snapshot for this workstation
+
+The following results describe an earlier workstation run only. They predate
+the current final-review checks and must not be interpreted as a fresh build
+or test result.
 
 Verified on 2026-12-07:
 
