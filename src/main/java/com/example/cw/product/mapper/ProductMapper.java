@@ -15,6 +15,7 @@ public class ProductMapper {
         dto.setDescription(product.getDescription());
         dto.setPrice(product.getPrice());
         dto.setStockQuantity(product.getStockQuantity());
+        dto.setImageUrl(product.getImageUrl());
 
         return dto;
     }
