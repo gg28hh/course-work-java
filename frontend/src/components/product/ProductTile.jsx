@@ -16,7 +16,7 @@ export default function ProductTile({ product }) {
         <ProductImage
           alt={product.name}
           productId={product.id}
-          src={null}
+          src={product.imageUrl}
         />
       </Link>
       <div className="product-tile__body">

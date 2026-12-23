@@ -133,7 +133,7 @@ export default function ProductDetailsPage() {
           <ProductImage
             alt={product.name}
             productId={product.id}
-            src={null}
+            src={product.imageUrl}
           />
         </div>
         <div className="product-detail__information">
