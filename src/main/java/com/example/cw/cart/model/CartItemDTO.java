@@ -17,6 +17,9 @@ public class CartItemDTO {
     @Schema(description = "Product name captured for display.", example = "Coursework Mug")
     private String productName;
 
+    @Schema(description = "URL of the product image.")
+    private String imageUrl;
+
     @Schema(description = "Price per unit.", example = "12.50")
     private BigDecimal unitPrice;
 

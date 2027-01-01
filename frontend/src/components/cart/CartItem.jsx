@@ -19,7 +19,7 @@ export default function CartItem({
         <ProductImage
           alt={item.productName}
           productId={item.productId}
-          src={null}
+          src={item.imageUrl}
         />
       </Link>
       <div className="cart-item__details">

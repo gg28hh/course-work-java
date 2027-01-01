@@ -47,6 +47,10 @@ public class Product {
     @Schema(description = "Available stock. Zero is valid for out-of-stock products.", example = "10", minimum = "0", requiredMode = Schema.RequiredMode.REQUIRED)
     private Integer stockQuantity = 0;
 
+    @Column(name = "image_url", length = 1000)
+    @Schema(description = "URL of the product image.")
+    private String imageUrl;
+
     @ManyToMany
     @JoinTable(
             name = "product_categories",

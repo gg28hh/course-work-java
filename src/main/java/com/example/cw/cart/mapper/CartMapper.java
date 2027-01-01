@@ -18,6 +18,7 @@ public class CartMapper {
         dto.setId(item.getId());
         dto.setProductId(item.getProduct().getId());
         dto.setProductName(item.getProduct().getName());
+        dto.setImageUrl(item.getProduct().getImageUrl());
 
         BigDecimal unitPrice =
                 BigDecimal.valueOf(item.getProduct().getPrice());

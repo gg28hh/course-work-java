@@ -16,5 +16,7 @@ public class ProductDTO {
     private Double price;
     @Schema(description = "Available stock; zero means out of stock.", example = "10")
     private Integer stockQuantity;
+    @Schema(description = "URL of the product image.")
+    private String imageUrl;
 
 }
