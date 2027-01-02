@@ -60,6 +60,18 @@ public class UpdateProductService implements Command<UpdateProductCommand, Produ
                 .body(productMapper.toDTO(savedProduct));
     }
 
+    @Transactional
+    public ResponseEntity<ProductDTO> updateImage(Integer id, String imageUrl) {
+        Product existingProduct = productRepository.findById(id)
+                .orElseThrow(ProductNotFoundException::new);
+
+        existingProduct.setImageUrl(imageUrl);
+
+        Product savedProduct = productRepository.save(existingProduct);
+
+        return ResponseEntity.ok(productMapper.toDTO(savedProduct));
+    }
+
     private Set<Category> resolveCategories(Set<Category> categories) {
 
         Set<Category> resolvedCategories = new HashSet<>();

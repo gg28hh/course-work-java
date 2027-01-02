@@ -110,6 +110,25 @@ public class ProductController {
         );
     }
 
+    @PatchMapping("/product/{id}/image")
+    @Operation(
+            summary = "Update product image",
+            description = "Updates only the image URL of the specified product."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Product image updated.",
+                    content = @Content(schema = @Schema(implementation = ProductDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid product ID or image URL."),
+            @ApiResponse(responseCode = "404", description = "Product not found.")
+    })
+    public ResponseEntity<ProductDTO> updateProductImage(
+            @Parameter(description = "Positive product ID.", example = "1")
+            @PathVariable @Positive Integer id,
+            @Valid @RequestBody ProductImageRequest request) {
+
+        return updateProductService.updateImage(id, request.getImageUrl());
+    }
+
     @GetMapping("/products")
     @Operation(
             summary = "Search products",
